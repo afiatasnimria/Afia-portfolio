@@ -1,0 +1,3832 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Afia Tasnim Ria — Glassmorphism & Physics Motion Portfolio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & DYNAMIC LIGHTING VARIABLES
+       ========================================================================= */
+    :root {
+      --hue: 45;
+      --sat: 92%;
+      --light: 58%;
+      --lamp-color: hsl(var(--hue), var(--sat), var(--light));
+      --lamp-glow-strong: hsla(var(--hue), 95%, 64%, 0.55);
+      --lamp-glow-mid: hsla(var(--hue), 90%, 56%, 0.24);
+      --lamp-glow-soft: hsla(var(--hue), 85%, 50%, 0.09);
+      --stage-obsidian: #060811;
+      --glass-fill: linear-gradient(145deg, rgba(255, 255, 255, 0.08) 0%, rgba(14, 20, 38, 0.62) 100%);
+      --glass-fill-hover: linear-gradient(145deg, rgba(255, 255, 255, 0.12) 0%, rgba(18, 26, 48, 0.72) 100%);
+      --beam-angle: 0deg;
+    }
+
+    /* =========================================================================
+       5. GSAP + CANVAS 2D PHYSICS & LIQUID BUTTON SYSTEM
+       ========================================================================= */
+    .accent-text {
+      color: var(--lamp-color);
+      transition: color 0.4s ease, text-shadow 0.4s ease;
+    }
+
+    body.on .accent-text {
+      text-shadow: 0 0 24px hsla(var(--hue), 90%, 60%, 0.28);
+    }
+
+    .accent-badge {
+      background: hsla(var(--hue), 85%, 54%, 0.14);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid hsla(var(--hue), 85%, 64%, 0.34);
+      color: hsl(var(--hue), 94%, 78%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transition: all 0.4s ease;
+    }
+
+    .phys-btn {
+      position: relative;
+      height: 50px;
+      padding: 0 24px;
+      border-radius: 9999px;
+      border-top: 1px solid rgba(255, 255, 255, 0.24);
+      border-left: 1px solid rgba(255, 255, 255, 0.18);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.12) 0%, rgba(16, 22, 42, 0.65) 100%);
+      backdrop-filter: blur(18px) saturate(165%);
+      -webkit-backdrop-filter: blur(18px) saturate(165%);
+      color: #ffffff;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      cursor: pointer;
+      outline: none;
+      overflow: hidden;
+      box-shadow:
+        0 12px 28px -8px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      transition: box-shadow 0.3s ease, border-color 0.3s ease;
+      user-select: none;
+    }
+
+    .phys-btn:hover {
+      border-top-color: hsla(var(--hue), 95%, 74%, 0.55);
+      box-shadow:
+        0 16px 34px -8px rgba(0, 0, 0, 0.75),
+        0 0 24px -4px var(--lamp-glow-mid),
+        inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+
+    .phys-btn:active:not(.animating) {
+      transform: scale(0.97);
+    }
+
+    .phys-btn.animating {
+      pointer-events: none;
+    }
+
+    .phys-btn > .btn-icon,
+    .phys-btn > .btn-text {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .btn-cv {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .stage-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* Navbar Expanding Lens Search Pill */
+    .nav-search-pill {
+      position: relative;
+      z-index: 20;
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(14px);
+      display: inline-flex;
+      align-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .nav-search-pill:hover,
+    .nav-search-pill.is-open {
+      border-color: hsla(var(--hue), 95%, 72%, 0.55);
+      box-shadow: 0 0 18px hsla(var(--hue), 90%, 60%, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+
+    .nav-search-pill .sweep {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, hsla(var(--hue), 95%, 72%, 0.45), transparent);
+      transform: translateX(-100%);
+      pointer-events: none;
+    }
+
+    .nav-search-ico {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      background: transparent;
+      border: none;
+      color: #f4f6fb;
+      cursor: pointer;
+    }
+
+    .nav-search-inp {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: #ffffff;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.78rem;
+      outline: none;
+      opacity: 0;
+      pointer-events: none;
+      padding-right: 4px;
+    }
+
+    .nav-search-inp::placeholder {
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    .nav-search-cls {
+      width: 24px;
+      height: 24px;
+      margin-right: 5px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      font-size: 11px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      transform: scale(0.3);
+      pointer-events: none;
+      flex-shrink: 0;
+    }
+
+    /* Fan-Out Share Menu Orbs for Get in Touch */
+    .share-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+    }
+
+    .share-opt {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid hsla(var(--hue), 90%, 74%, 0.45);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.18) 0%, rgba(16, 22, 42, 0.88) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      z-index: 22;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.55), 0 0 18px var(--lamp-glow-mid);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .share-opt:hover {
+      border-color: #ffffff;
+      color: var(--lamp-color);
+    }
+
+    .share-opt .opt-tip {
+      position: absolute;
+      top: -24px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(10, 14, 24, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    /* Love Wave Liked State */
+    .endorse-btn.liked {
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.68), rgba(190, 18, 60, 0.78)) !important;
+      border-color: rgba(255, 160, 180, 0.55) !important;
+      box-shadow: 0 0 28px rgba(244, 63, 94, 0.45);
+    }
+    .endorse-btn.liked .btn-icon svg {
+      fill: #ffffff;
+    }
+
+    /* VHS Rewind Scramble */
+    .vhs-lines {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0;
+      background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.12) 0 1px, transparent 1px 3px);
+    }
+    .rewind-btn.rewinding .btn-text {
+      text-shadow: -2px 0 rgba(255, 60, 90, 0.9), 2px 0 rgba(34, 211, 238, 0.9);
+    }
+    .ch {
+      display: inline-block;
+      will-change: transform;
+    }
+
+    /* Floating Physics Status Chip */
+    .fx-chip {
+      position: absolute;
+      z-index: 30;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.66rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      padding: 5px 12px;
+      border-radius: 9999px;
+      white-space: nowrap;
+      pointer-events: none;
+      background: rgba(12, 18, 34, 0.85);
+      border: 1px solid hsla(var(--hue), 90%, 68%, 0.48);
+      color: hsl(var(--hue), 95%, 80%);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Search Highlight Pulse */
+    .search-hit-glow {
+      box-shadow: 0 0 0 2px var(--lamp-color), 0 0 42px var(--lamp-glow-strong) !important;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      background-color: var(--stage-obsidian);
+      color: #f4f6fb;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      margin: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-serif-italic {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-style: italic;
+      font-weight: 400;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* =========================================================================
+       2. MULTI-LAYERED AMBIENT STUDIO MESH ORBS & AURORA ATMOSPHERE
+       ========================================================================= */
+    .studio-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -5%, hsla(var(--hue), 88%, 55%, 0.16) 0%, transparent 68%),
+        radial-gradient(circle at 50% 50%, #090d18 0%, #05070d 100%);
+      transition: background 0.6s ease;
+    }
+
+    .aurora-orb {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+      filter: blur(88px);
+      opacity: 0.36;
+      transition: background 0.7s ease, opacity 0.7s ease, transform 1s ease;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+
+    .aurora-orb-1 {
+      width: 520px;
+      height: 520px;
+      top: 5%;
+      left: 6%;
+      background: radial-gradient(circle, hsla(var(--hue), 92%, 58%, 0.44), transparent 70%);
+    }
+
+    .aurora-orb-2 {
+      width: 600px;
+      height: 600px;
+      top: 40%;
+      right: 4%;
+      background: radial-gradient(circle, hsla(calc(var(--hue) + 38), 85%, 54%, 0.28), transparent 70%);
+      animation-delay: -6s;
+    }
+
+    .aurora-orb-3 {
+      width: 560px;
+      height: 560px;
+      bottom: 4%;
+      left: 22%;
+      background: radial-gradient(circle, hsla(var(--hue), 90%, 56%, 0.3), transparent 70%);
+      animation-delay: -12s;
+    }
+
+    body:not(.on) .aurora-orb {
+      opacity: 0.08;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(36px, -28px) scale(1.08); }
+    }
+
+    .studio-grid-mesh {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 60px 60px;
+      -webkit-mask-image: radial-gradient(ellipse at 50% 25%, #000 30%, transparent 80%);
+      mask-image: radial-gradient(ellipse at 50% 25%, #000 30%, transparent 80%);
+    }
+
+    /* =========================================================================
+       3. DEEP TRANSLUCENT FROSTED GLASS SURFACE SYSTEM
+       ========================================================================= */
+    .glass-panel {
+      position: relative;
+      background: var(--glass-fill);
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        0 24px 55px -16px rgba(0, 0, 0, 0.72),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
+        inset 1px 0 0 0 rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      transition:
+        transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.4s ease,
+        box-shadow 0.4s ease,
+        background 0.4s ease,
+        opacity 0.5s ease,
+        filter 0.5s ease;
+    }
+
+    body.on .glass-panel {
+      border-top-color: hsla(var(--hue), 90%, 74%, 0.34);
+      border-left-color: hsla(var(--hue), 85%, 70%, 0.22);
+      box-shadow:
+        0 26px 60px -16px rgba(0, 0, 0, 0.78),
+        0 0 38px -18px var(--lamp-glow-mid),
+        inset 0 1px 0 0 hsla(var(--hue), 95%, 82%, 0.26);
+    }
+
+    body:not(.on) .illuminated-panel {
+      opacity: 0.46;
+      filter: brightness(0.75) saturate(0.58);
+    }
+
+    .glass-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        480px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+        hsla(var(--hue), 95%, 72%, 0.16),
+        rgba(255, 255, 255, 0.04) 38%,
+        transparent 68%
+      );
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .glass-panel:hover {
+      transform: translateY(-4px);
+      background: var(--glass-fill-hover);
+      border-top-color: hsla(var(--hue), 95%, 76%, 0.5);
+    }
+
+    .glass-panel:hover::before {
+      opacity: 1;
+    }
+
+    .glass-subtile {
+      background: rgba(255, 255, 255, 0.045);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    /* =========================================================================
+       4. FRESNEL SPOTLIGHT FLOATING FROSTED GLASS NAVIGATION BAR
+       ========================================================================= */
+    .fresnel-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      display: flex;
+      justify-content: center;
+      padding: 0 12px;
+      pointer-events: none;
+    }
+
+    .fresnel-nav-rig {
+      position: relative;
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      user-select: none;
+      pointer-events: auto;
+    }
+
+    #volumetricDustCanvas {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 960px;
+      height: 150px;
+      pointer-events: none;
+      z-index: 25;
+      mix-blend-mode: screen;
+    }
+
+    .fresnel-fixture-mount {
+      position: relative;
+      width: 140px;
+      height: 58px;
+      display: flex;
+      justify-content: center;
+      z-index: 20;
+    }
+
+    .fresnel-optical-pivot {
+      position: absolute;
+      top: 26px;
+      left: 50%;
+      width: 0;
+      height: 0;
+      transform: rotate(var(--beam-angle));
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    .beam-outer-scatter {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 360px;
+      height: 120px;
+      pointer-events: none;
+      background: radial-gradient(
+        ellipse 48% 95% at 50% 0%,
+        hsla(var(--hue), 95%, 68%, 0.36) 0%,
+        hsla(var(--hue), 90%, 55%, 0.14) 42%,
+        transparent 92%
+      );
+      clip-path: polygon(44% 0%, 56% 0%, 96% 100%, 4% 100%);
+      filter: blur(11px);
+      mix-blend-mode: screen;
+    }
+
+    .beam-mid-cone {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 220px;
+      height: 112px;
+      pointer-events: none;
+      background: linear-gradient(
+        180deg,
+        hsla(var(--hue), 100%, 88%, 0.82) 0%,
+        hsla(var(--hue), 95%, 68%, 0.38) 35%,
+        hsla(var(--hue), 90%, 54%, 0.1) 75%,
+        transparent 100%
+      );
+      clip-path: polygon(42% 0%, 58% 0%, 94% 100%, 6% 100%);
+      filter: blur(6px);
+      mix-blend-mode: screen;
+    }
+
+    .beam-hot-core {
+      position: absolute;
+      top: 11px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 115px;
+      height: 98px;
+      pointer-events: none;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 253, 245, 0.96) 0%,
+        hsla(var(--hue), 98%, 74%, 0.45) 40%,
+        transparent 95%
+      );
+      clip-path: polygon(40% 0%, 60% 0%, 88% 100%, 12% 100%);
+      filter: blur(4px);
+      mix-blend-mode: screen;
+    }
+
+    .fresnel-navbar {
+      position: relative;
+      margin-top: 28px;
+      width: 100%;
+      max-width: 900px;
+      border-radius: 9999px;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      z-index: 30;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.11) 0%, rgba(14, 19, 34, 0.58) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow:
+        0 24px 50px -12px rgba(0, 0, 0, 0.85),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(26px) saturate(180%);
+      -webkit-backdrop-filter: blur(26px) saturate(180%);
+      overflow: hidden;
+    }
+
+    .specular-rim-track {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 160px;
+      height: 2px;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 40;
+      background: radial-gradient(
+        ellipse at center,
+        #ffffff 0%,
+        var(--lamp-color) 42%,
+        transparent 85%
+      );
+      box-shadow: 0 1px 12px var(--lamp-glow-strong);
+      will-change: transform;
+    }
+
+    .specular-surface-wash {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 210px;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      background: radial-gradient(
+        ellipse 65% 80% at 50% 0%,
+        hsla(var(--hue), 95%, 72%, 0.22) 0%,
+        transparent 85%
+      );
+      will-change: transform;
+    }
+
+    .fresnel-spot-pool {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      left: 0;
+      width: 82px;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 2;
+      background: radial-gradient(
+        ellipse 80% 75% at 50% 10%,
+        hsla(var(--hue), 96%, 76%, 0.36) 0%,
+        hsla(var(--hue), 90%, 56%, 0.14) 60%,
+        rgba(255, 255, 255, 0.05) 100%
+      );
+      border: 1px solid hsla(var(--hue), 90%, 72%, 0.36);
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.65),
+        0 0 22px hsla(var(--hue), 90%, 60%, 0.26);
+      will-change: transform, width;
+    }
+
+    .nav-brand {
+      position: relative;
+      z-index: 15;
+      padding: 7px 12px 7px 15px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      letter-spacing: -0.03em;
+      color: #f4f6fb;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      transition: color 0.25s ease, text-shadow 0.25s ease;
+    }
+
+    .nav-brand .brand-dot {
+      color: var(--lamp-color);
+      text-shadow: 0 0 12px var(--lamp-glow-strong);
+      transition: color 0.35s ease;
+    }
+
+    .nav-brand.is-lit {
+      color: #ffffff;
+      text-shadow: 0 0 16px var(--lamp-glow-strong);
+    }
+
+    .nav-links-list {
+      position: relative;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      gap: 1px;
+      list-style: none;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .nav-links-list::-webkit-scrollbar {
+      display: none;
+    }
+
+    .nav-item-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 12px;
+      border-radius: 9999px;
+      background: transparent;
+      border: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: #9ba3b8;
+      text-decoration: none;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 0.24s ease, text-shadow 0.24s ease;
+    }
+
+    .nav-item-btn:hover {
+      color: #ffffff;
+    }
+
+    .nav-item-btn.is-lit,
+    .nav-item-btn[aria-current="page"] {
+      color: #ffffff;
+      text-shadow: 0 0 14px var(--lamp-glow-strong), 0 1px 2px rgba(0, 0, 0, 0.7);
+    }
+
+    .nav-cta-btn {
+      position: relative;
+      z-index: 15;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, hsla(var(--hue), 85%, 52%, 0.28) 0%, rgba(255, 255, 255, 0.08) 100%);
+      border: 1px solid hsla(var(--hue), 85%, 66%, 0.42);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: #ffffff;
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      transition: all 0.28s ease;
+    }
+
+    .nav-cta-btn:hover,
+    .nav-cta-btn.is-lit {
+      background: hsl(var(--hue), 86%, 56%);
+      border-color: hsl(var(--hue), 95%, 72%);
+      color: #07090e;
+      box-shadow: 0 0 24px var(--lamp-glow-strong);
+    }
+
+    /* =========================================================================
+       5. GSAP + CANVAS 2D LIQUID & PHYSICS BUTTON SYSTEM
+       ========================================================================= */
+    .accent-text {
+      color: var(--lamp-color);
+      transition: color 0.4s ease, text-shadow 0.4s ease;
+    }
+
+    body.on .accent-text {
+      text-shadow: 0 0 24px hsla(var(--hue), 90%, 60%, 0.28);
+    }
+
+    .gradient-name-serif {
+      background: linear-gradient(125deg, #ffffff 15%, var(--lamp-color) 65%, hsl(calc(var(--hue) + 28), 96%, 72%) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      transition: filter 0.4s ease;
+    }
+
+    .accent-badge {
+      background: hsla(var(--hue), 85%, 54%, 0.14);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid hsla(var(--hue), 85%, 64%, 0.34);
+      color: hsl(var(--hue), 94%, 78%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transition: all 0.4s ease;
+    }
+
+    .phys-btn {
+      position: relative;
+      height: 50px;
+      padding: 0 24px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.11) 0%, rgba(16, 22, 42, 0.65) 100%);
+      backdrop-filter: blur(18px) saturate(165%);
+      -webkit-backdrop-filter: blur(18px) saturate(165%);
+      color: #ffffff;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      cursor: pointer;
+      outline: none;
+      overflow: hidden;
+      box-shadow:
+        0 12px 28px -8px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      transition: box-shadow 0.3s ease, border-color 0.3s ease;
+      user-select: none;
+    }
+
+    .phys-btn:hover {
+      border-color: hsla(var(--hue), 95%, 74%, 0.55);
+      box-shadow:
+        0 16px 34px -8px rgba(0, 0, 0, 0.75),
+        0 0 24px -4px var(--lamp-glow-mid),
+        inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+
+    .phys-btn:active:not(.animating) {
+      transform: scale(0.97);
+    }
+
+    .phys-btn.animating {
+      pointer-events: none;
+    }
+
+    .phys-btn > .btn-icon,
+    .phys-btn > .btn-text {
+      position: relative;
+      z-index: 3;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .btn-cv {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .stage-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* Duplication Scan Pill */
+    .scan-beam {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 44px;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.72), transparent);
+      transform: translateX(-60px);
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .ghost-clone {
+      position: absolute;
+      z-index: 0;
+      border-radius: 9999px;
+      border: 1px dashed hsla(var(--hue), 95%, 72%, 0.65);
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: rgba(255, 255, 255, 0.85);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    /* Gateway Portal Doors */
+    .portal-door {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 50%;
+      z-index: 2;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(18, 25, 48, 0.82));
+      backdrop-filter: blur(12px);
+    }
+    .portal-door.l { left: 0; border-right: 1px solid rgba(255, 255, 255, 0.15); }
+    .portal-door.r { right: 0; border-left: 1px solid rgba(255, 255, 255, 0.15); }
+
+    /* Love Wave Liked State */
+    .endorse-btn.liked {
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.68), rgba(190, 18, 60, 0.78)) !important;
+      border-color: rgba(255, 160, 180, 0.55) !important;
+      box-shadow: 0 0 28px rgba(244, 63, 94, 0.45);
+    }
+    .endorse-btn.liked .btn-icon svg {
+      fill: #ffffff;
+    }
+
+    /* VHS Rewind Scramble */
+    .vhs-lines {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0;
+      background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.12) 0 1px, transparent 1px 3px);
+    }
+    .rewind-btn.rewinding .btn-text {
+      text-shadow: -2px 0 rgba(255, 60, 90, 0.9), 2px 0 rgba(34, 211, 238, 0.9);
+    }
+    .ch {
+      display: inline-block;
+      will-change: transform;
+    }
+
+    /* Floating Physics Status Chip */
+    .fx-chip {
+      position: absolute;
+      z-index: 30;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.66rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      padding: 5px 12px;
+      border-radius: 9999px;
+      white-space: nowrap;
+      pointer-events: none;
+      background: rgba(12, 18, 34, 0.88);
+      border: 1px solid hsla(var(--hue), 90%, 68%, 0.48);
+      color: hsl(var(--hue), 95%, 80%);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    /* =========================================================================
+       6. INTERACTIVE PULL-CORD DESK LAMP COMPONENT
+       ========================================================================= */
+    .lamp-rig-box {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    .lamp-floor-pool {
+      position: absolute;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-48%) scale(0.84);
+      width: 280px;
+      height: 46px;
+      border-radius: 50%;
+      background: radial-gradient(
+        ellipse at center,
+        var(--lamp-glow-mid) 0%,
+        var(--lamp-glow-soft) 58%,
+        transparent 82%
+      );
+      filter: blur(10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.55s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), background 0.4s ease;
+    }
+
+    body.on .lamp-floor-pool {
+      opacity: 1;
+      transform: translateX(-48%) scale(1);
+    }
+
+    .light-cone-group {
+      opacity: 0;
+      transform-origin: 205px 118px;
+      transform: scaleY(0.92) scaleX(0.94);
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    body.on .light-cone-group {
+      opacity: 1;
+      transform: scaleY(1) scaleX(1);
+    }
+
+    .bulb-core { opacity: 0.16; transition: opacity 0.4s ease; }
+    body.on .bulb-core { opacity: 1; }
+
+    .shade-inner-glow { opacity: 0; transition: opacity 0.4s ease; }
+    body.on .shade-inner-glow { opacity: 0.94; }
+
+    .shade-rim-highlight { opacity: 0.12; transition: opacity 0.4s ease; }
+    body.on .shade-rim-highlight { opacity: 0.88; }
+
+    .stem-highlight { opacity: 0.14; transition: opacity 0.4s ease; }
+    body.on .stem-highlight { opacity: 0.72; }
+
+    .cord-hit-area {
+      cursor: grab;
+      outline: none;
+    }
+    .cord-hit-area:active {
+      cursor: grabbing;
+    }
+
+    .cord-ring-outer {
+      transition: stroke 0.35s ease, filter 0.35s ease;
+    }
+    body.on .cord-ring-outer {
+      filter: drop-shadow(0 0 8px var(--lamp-glow-strong));
+    }
+
+    /* =========================================================================
+       7. PORTRAIT ORBITAL RINGS & 3D TILT
+       ========================================================================= */
+    .portrait-stage {
+      position: relative;
+      width: 245px;
+      height: 245px;
+      display: grid;
+      place-items: center;
+      transition: transform 0.18s ease-out;
+      transform-style: preserve-3d;
+    }
+
+    .orbit-ring {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .ring-inner {
+      width: 90%;
+      height: 90%;
+      border: 1.5px dashed hsla(var(--hue), 90%, 66%, 0.48);
+      animation: spinSlow 24s linear infinite;
+    }
+
+    .ring-outer {
+      width: 100%;
+      height: 100%;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border-top-color: var(--lamp-color);
+      border-bottom-color: hsla(var(--hue), 90%, 66%, 0.5);
+      animation: spinSlow 17s linear infinite reverse;
+    }
+
+    @keyframes spinSlow {
+      100% { transform: rotate(360deg); }
+    }
+
+    /* =========================================================================
+       8. 3D FANNED FROSTED GLASS PROJECT DECK
+       ========================================================================= */
+    .deck-container {
+      position: relative;
+      height: 440px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1400px;
+      touch-action: pan-y;
+    }
+
+    .project-card {
+      position: absolute;
+      width: 94%;
+      max-width: 760px;
+      border-radius: 26px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.09) 0%, rgba(14, 20, 38, 0.68) 55%, rgba(8, 12, 24, 0.78) 100%);
+      backdrop-filter: blur(26px) saturate(175%);
+      -webkit-backdrop-filter: blur(26px) saturate(175%);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow:
+        0 30px 70px -15px rgba(0, 0, 0, 0.8),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: all 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .project-card.pos-center {
+      transform: translateX(0) translateZ(0) rotate(0deg) scale(1);
+      opacity: 1;
+      z-index: 30;
+      border-top-color: hsla(var(--hue), 95%, 74%, 0.55);
+      box-shadow:
+        0 32px 72px -15px rgba(0, 0, 0, 0.85),
+        0 0 42px -12px var(--lamp-glow-mid),
+        inset 0 1px 0 hsla(var(--hue), 95%, 85%, 0.35);
+    }
+
+    .project-card.pos-left {
+      transform: translateX(-44%) translateZ(-120px) rotate(-7deg) scale(0.84);
+      opacity: 0.48;
+      z-index: 15;
+    }
+
+    .project-card.pos-right {
+      transform: translateX(44%) translateZ(-120px) rotate(7deg) scale(0.84);
+      opacity: 0.48;
+      z-index: 15;
+    }
+
+    .project-card.pos-hidden {
+      transform: translateX(0) translateZ(-260px) scale(0.7);
+      opacity: 0;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .project-card.pos-left:hover,
+    .project-card.pos-right:hover {
+      opacity: 0.82;
+    }
+
+    /* FAQ Accordion Smooth Transition */
+    .faq-body {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+      opacity: 0;
+    }
+    .faq-item.open .faq-body {
+      max-height: 180px;
+      opacity: 1;
+    }
+    .faq-item.open .faq-plus {
+      transform: rotate(45deg);
+    }
+
+    /* Scroll Reveal & Radar Pulse */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.85; }
+      70% { transform: scale(2.2); opacity: 0; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+    .radar-dot::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: var(--lamp-color);
+      animation: pulseRing 2s infinite;
+    }
+
+    @media (max-width: 768px) {
+      .nav-item-btn { padding: 7px 9px; font-size: 0.62rem; }
+      .nav-brand { padding: 7px 9px 7px 12px; font-size: 0.86rem; }
+      .nav-cta-btn { padding: 7px 12px; font-size: 0.62rem; }
+      .deck-container { height: 520px; }
+    }
+  </style>
+</head>
+<body class="on">
+
+  <!-- Ambient Dynamic Studio Glass Backdrop & Shifting Aurora Orbs -->
+  <div class="studio-backdrop" aria-hidden="true"></div>
+  <div class="aurora-orb aurora-orb-1" aria-hidden="true"></div>
+  <div class="aurora-orb aurora-orb-2" aria-hidden="true"></div>
+  <div class="aurora-orb aurora-orb-3" aria-hidden="true"></div>
+  <div class="studio-grid-mesh" aria-hidden="true"></div>
+
+  <!-- =========================================================================
+       1. FRESNEL SPOTLIGHT FLOATING NAVIGATION BAR
+       ========================================================================= -->
+  <header class="fresnel-header">
+    <div class="fresnel-nav-rig" id="fresnelRig">
+      <canvas id="volumetricDustCanvas" width="960" height="150" aria-hidden="true"></canvas>
+
+      <!-- Overhead Mini Fresnel Theater Spotlight Fixture -->
+      <div class="fresnel-fixture-mount" aria-hidden="true">
+        <svg style="position:absolute; top:0; left:50%; transform:translateX(-50%); z-index:30; pointer-events:none;" width="110" height="54" viewBox="0 0 136 90" fill="none">
+          <defs>
+            <linearGradient id="anodizedYoke" x1="20" y1="0" x2="116" y2="85" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#62626c" />
+              <stop offset="50%" stop-color="#2c2c32" />
+              <stop offset="100%" stop-color="#141418" />
+            </linearGradient>
+          </defs>
+          <rect x="63" y="0" width="10" height="14" rx="2" fill="#3a3a44" stroke="#52525b" stroke-width="0.8" />
+          <rect x="52" y="12" width="32" height="5" rx="2" fill="#36363e" stroke="#52525b" stroke-width="0.7" />
+          <path d="M32 46 V27 C32 21 36 17 42 17 H94 C100 17 104 21 104 27 V46" stroke="url(#anodizedYoke)" stroke-width="5" stroke-linecap="round" />
+          <rect x="23" y="40" width="9" height="12" rx="2.5" fill="#46464f" stroke="#71717a" stroke-width="0.7" />
+          <rect x="104" y="40" width="9" height="12" rx="2.5" fill="#46464f" stroke="#71717a" stroke-width="0.7" />
+        </svg>
+
+        <div id="fresnelOpticalPivot" class="fresnel-optical-pivot">
+          <div class="beam-outer-scatter"></div>
+          <div class="beam-mid-cone"></div>
+          <div class="beam-hot-core"></div>
+
+          <svg style="position:absolute; top:-16px; left:-32px; z-index:35; pointer-events:none;" width="64" height="50" viewBox="0 0 104 80" fill="none">
+            <defs>
+              <radialGradient id="tungstenLensBloom" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="40%" stop-color="hsl(var(--hue), 100%, 76%)" />
+                <stop offset="85%" stop-color="hsl(var(--hue), 90%, 50%)" />
+                <stop offset="100%" stop-color="#18181b" />
+              </radialGradient>
+            </defs>
+            <rect x="29" y="15" width="46" height="34" rx="5.5" fill="#232329" stroke="#52525b" stroke-width="1" />
+            <rect x="26" y="47" width="52" height="6" rx="2" fill="#3a3a42" stroke="#71717a" stroke-width="0.8" />
+            <ellipse cx="52" cy="53" rx="22" ry="5.2" fill="url(#tungstenLensBloom)" />
+            <path d="M27 52 L13 68 L30 56 Z" fill="#18181c" stroke="#52525b" stroke-width="0.9" />
+            <path d="M77 52 L91 68 L74 56 Z" fill="#18181c" stroke="#52525b" stroke-width="0.9" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Floating Centered Glassmorphic Pill Navbar -->
+      <nav id="fresnelNavbar" class="fresnel-navbar" aria-label="Primary Navigation">
+        <div id="specularRimTrack" class="specular-rim-track" aria-hidden="true"></div>
+        <div id="specularSurfaceWash" class="specular-surface-wash" aria-hidden="true"></div>
+        <span id="fresnelSpotPool" class="fresnel-spot-pool" aria-hidden="true"></span>
+
+        <a href="#hero" class="nav-brand" data-nav-target="0" data-section="hero">
+          ATR<span class="brand-dot">.</span>
+        </a>
+
+        <ul class="nav-links-list" id="navLinksList">
+          <li><a href="#about" class="nav-item-btn" data-nav-target="1" data-section="about">ABOUT</a></li>
+          <li><a href="#academics" class="nav-item-btn" data-nav-target="2" data-section="academics">ACADEMICS</a></li>
+          <li><a href="#research" class="nav-item-btn" data-nav-target="3" data-section="research">RESEARCH</a></li>
+          <li><a href="#projects" class="nav-item-btn" data-nav-target="4" data-section="projects">PROJECTS</a></li>
+          <li><a href="#skills" class="nav-item-btn" data-nav-target="5" data-section="skills">SKILLS</a></li>
+          <li><a href="#experience" class="nav-item-btn" data-nav-target="6" data-section="experience">EXPERIENCE</a></li>
+        </ul>
+
+        <!-- Expanding Lens Search Pill inside Navbar -->
+        <div class="nav-search-pill" id="navSearchPill">
+          <span class="sweep"></span>
+          <button type="button" class="nav-search-ico" id="navSearchIcon" aria-label="Search portfolio">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </button>
+          <input type="text" class="nav-search-inp" id="navSearchInput" placeholder="Search projects, research, skills..." aria-label="Search query"/>
+          <button type="button" class="nav-search-cls" id="navSearchClose" aria-label="Close search">✕</button>
+        </div>
+
+        <a href="#contact" class="nav-cta-btn" data-nav-target="7" data-section="contact">
+          <span>CONTACT</span>
+          <span class="cta-arrow">→</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       2. HERO SECTION (PULL-CORD STUDIO LAMP + 3D PORTRAIT + PHYSICS BUTTONS)
+       ========================================================================= -->
+  <section id="hero" class="relative z-10 min-h-screen pt-36 pb-20 px-6 max-w-6xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-10">
+    <!-- Left Bio & Physics Action Buttons -->
+    <div id="heroActionStage" class="relative flex-1 text-left illuminated-panel transition-all duration-500">
+      <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full accent-badge mb-6">
+        <span class="w-2 h-2 rounded-full" style="background: var(--lamp-color);"></span>
+        <span id="roleTicker" class="font-mono-code text-[11px] font-semibold tracking-widest uppercase">
+          CSE STUDENT · RESEARCHER · BUILDER · UI/UX
+        </span>
+      </div>
+
+      <h1 class="text-5xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white leading-[1.03]">
+        Afia Tasnim
+        <span class="block font-serif-italic text-6xl sm:text-7xl lg:text-8xl gradient-name-serif mt-1 pr-3">
+          Ria
+        </span>
+      </h1>
+
+      <p class="mt-6 text-zinc-300/90 text-base sm:text-lg leading-relaxed max-w-xl">
+        I turn ideas into useful, interactive software — from research in healthcare AI and carbon-efficient systems to full-stack web apps, Java desktop tools and IoT prototypes.
+      </p>
+
+      <!-- Physics-Powered Hero Action Deck (Download CV Water Fill + Get in Touch Fan-Out Share) -->
+      <div class="mt-9 flex flex-wrap items-center gap-5">
+        <!-- 1. Water Filling Up Simulation Button: Download CV -->
+        <button id="downloadCvBtn" class="phys-btn" aria-label="Download CV">
+          <span class="btn-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+          </span>
+          <span class="btn-text">DOWNLOAD CV</span>
+        </button>
+
+        <!-- 2. Fan-Out Share Menu Animation: Get in Touch -->
+        <div class="share-wrap" id="contactShareWrap">
+          <button id="shareContactBtn" class="phys-btn" aria-label="Get in Touch" aria-expanded="false">
+            <span class="btn-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+              </svg>
+            </span>
+            <span class="btn-text">GET IN TOUCH</span>
+          </button>
+
+          <!-- Fan-Out Channel Orbs -->
+          <button type="button" class="share-opt" data-action="form" aria-label="Jump to Contact Form">
+            <span class="opt-tip">FORM</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+            </svg>
+          </button>
+
+          <button type="button" class="share-opt" data-action="gmail" aria-label="Email via Gmail">
+            <span class="opt-tip">GMAIL</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/>
+            </svg>
+          </button>
+
+          <button type="button" class="share-opt" data-action="github" aria-label="Open GitHub Profile">
+            <span class="opt-tip">GITHUB</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 00-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0020 4.77 5.07 5.07 0 0019.91 1S18.73.65 16 2.48a13.38 13.38 0 00-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 005 4.77a5.44 5.44 0 00-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 009 18.13V22"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Interactive Studio Stage: Pull-Cord Desk Lamp + Frosted Glass Portrait Card -->
+    <div class="flex flex-col sm:flex-row items-center gap-4 lg:gap-2 flex-shrink-0">
+      <!-- Interactive Pull-Cord Desk Lamp -->
+      <div class="lamp-rig-box" aria-label="Interactive Studio Lamp">
+        <div class="lamp-floor-pool"></div>
+        <svg class="w-[240px] sm:w-[265px] h-auto overflow-visible relative z-10" viewBox="0 0 340 420" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="beamGradient" x1="205" y1="115" x2="225" y2="395" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="hsl(var(--hue), 98%, 74%)" stop-opacity="0.65" />
+              <stop offset="35%" stop-color="hsl(var(--hue), 92%, 60%)" stop-opacity="0.28" />
+              <stop offset="75%" stop-color="hsl(var(--hue), 88%, 54%)" stop-opacity="0.06" />
+              <stop offset="100%" stop-color="hsl(var(--hue), 85%, 50%)" stop-opacity="0" />
+            </linearGradient>
+
+            <radialGradient id="beamMaskGrad" cx="50%" cy="18%" r="72%" fx="50%" fy="12%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+              <stop offset="60%" stop-color="#ffffff" stop-opacity="0.76" />
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+            </radialGradient>
+            <mask id="beamSoftMask">
+              <rect x="0" y="95" width="380" height="325" fill="url(#beamMaskGrad)" />
+            </mask>
+
+            <linearGradient id="shadeOuterGrad" x1="125" y1="36" x2="265" y2="122" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#383c48" />
+              <stop offset="50%" stop-color="#1c202a" />
+              <stop offset="100%" stop-color="#0d1017" />
+            </linearGradient>
+
+            <radialGradient id="shadeInnerGrad" cx="50%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#ffffff" />
+              <stop offset="38%" stop-color="hsl(var(--hue), 98%, 72%)" />
+              <stop offset="88%" stop-color="hsl(var(--hue), 90%, 48%)" />
+              <stop offset="100%" stop-color="#141519" />
+            </radialGradient>
+
+            <radialGradient id="bulbGlowGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffffff" />
+              <stop offset="50%" stop-color="hsl(var(--hue), 100%, 75%)" />
+              <stop offset="100%" stop-color="hsl(var(--hue), 95%, 55%)" stop-opacity="0" />
+            </radialGradient>
+
+            <linearGradient id="baseGrad" x1="85" y1="378" x2="225" y2="404" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#323642" />
+              <stop offset="50%" stop-color="#1a1e28" />
+              <stop offset="100%" stop-color="#0c0e14" />
+            </linearGradient>
+
+            <linearGradient id="stemGrad" x1="80" y1="80" x2="175" y2="380" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#454a58" />
+              <stop offset="50%" stop-color="#252934" />
+              <stop offset="100%" stop-color="#14171f" />
+            </linearGradient>
+          </defs>
+
+          <!-- Volumetric Conical Light Beam -->
+          <g class="light-cone-group" mask="url(#beamSoftMask)">
+            <polygon points="146,116 264,116 375,402 68,402" fill="url(#beamGradient)" />
+          </g>
+
+          <!-- Base & Arched Stem -->
+          <ellipse cx="155" cy="399" rx="74" ry="8" fill="#000000" opacity="0.78" />
+          <path d="M90 393 C90 382, 118 377, 155 377 C192 377, 220 382, 220 393 L220 396 C220 401, 191 404, 155 404 C119 404, 90 401, 90 396 Z" fill="url(#baseGrad)" stroke="#383c48" stroke-width="1" />
+          <rect x="148" y="370" width="14" height="10" rx="3" fill="#232732" stroke="#3c4252" stroke-width="1" />
+          <path d="M155 372 C132 285, 92 175, 114 96 C125 56, 168 38, 196 52" stroke="url(#stemGrad)" stroke-width="7" stroke-linecap="round" />
+          <path class="stem-highlight" d="M157 370 C135 284, 96 176, 117 98 C128 59, 169 42, 195 54" stroke="hsl(var(--hue), 92%, 70%)" stroke-width="1.6" stroke-linecap="round" />
+          <rect x="193" y="42" width="12" height="14" rx="4" transform="rotate(14 199 49)" fill="#2a2f3b" stroke="#484f60" stroke-width="1" />
+
+          <!-- Lamp Dome Shade & Bulb -->
+          <path d="M138 114 C138 72, 168 48, 205 48 C242 48, 272 72, 272 114 Z" fill="url(#shadeOuterGrad)" stroke="#383e4c" stroke-width="1.2" />
+          <path class="shade-rim-highlight" d="M156 84 C166 64, 186 55, 208 55" stroke="hsl(var(--hue), 88%, 76%)" stroke-width="1.8" stroke-linecap="round" />
+          <ellipse cx="205" cy="114" rx="67" ry="11" fill="#101218" stroke="#2c313d" stroke-width="1.2" />
+          <ellipse class="shade-inner-glow" cx="205" cy="114" rx="65" ry="10" fill="url(#shadeInnerGrad)" />
+          <circle class="bulb-core" cx="205" cy="116" r="15" fill="url(#bulbGlowGrad)" />
+          <path class="bulb-core" d="M196 113 C196 121, 214 121, 214 113" fill="#ffffff" opacity="0.92" />
+
+          <!-- Interactive Spring-Physics Pull Cord -->
+          <g id="cord" class="cord-hit-area" tabindex="0" role="button" aria-label="Pull the lamp cord to cycle studio colors">
+            <rect x="218" y="114" width="48" height="175" fill="transparent" />
+            <circle cx="242" cy="115" r="2.5" fill="#525866" />
+            <line id="cordLine" x1="242" y1="115" x2="242" y2="232" stroke="#646b7a" stroke-width="1.8" stroke-linecap="round" />
+            <g id="cordHandle" transform="translate(242, 240)">
+              <rect x="-2" y="-10" width="4" height="5" rx="1.5" fill="#7a8294" />
+              <circle class="cord-ring-outer" cx="0" cy="0" r="8" fill="#101420" stroke="var(--lamp-color)" stroke-width="2.2" />
+              <circle cx="-2" cy="-2" r="1.4" fill="#ffffff" opacity="0.6" />
+            </g>
+          </g>
+        </svg>
+
+        <div class="mt-1 inline-flex items-center gap-2 px-3 py-1 rounded-full glass-subtile font-mono-code text-[10px] text-zinc-300">
+          <span class="w-2 h-2 rounded-full" style="background: var(--lamp-color); box-shadow: 0 0 8px var(--lamp-color);"></span>
+          <span id="hueLabel">Warm Amber · 45°</span>
+        </div>
+        <p class="font-mono-code text-[10px] text-zinc-400 mt-1">Pull cord to shift studio light</p>
+      </div>
+
+      <!-- Frosted Glass 3D Portrait Card -->
+      <div class="glass-panel p-6 flex flex-col items-center illuminated-panel">
+        <div class="portrait-stage relative z-10" id="portraitCard">
+          <div class="orbit-ring ring-outer"></div>
+          <div class="orbit-ring ring-inner"></div>
+          <div class="w-[82%] h-[82%] rounded-full overflow-hidden bg-gradient-to-b from-slate-800 via-slate-900 to-black border-2 border-white/25 shadow-2xl relative z-10 flex items-end justify-center">
+            <svg viewBox="0 0 300 320" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="hijabGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#1e293b"/>
+                  <stop offset="100%" stop-color="#0f172a"/>
+                </linearGradient>
+                <linearGradient id="blazerGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#1e293b"/>
+                  <stop offset="100%" stop-color="#090d16"/>
+                </linearGradient>
+              </defs>
+              <path d="M75 145 C75 65, 225 65, 225 145 C225 215, 250 265, 255 320 L45 320 C50 265, 75 215, 75 145 Z" fill="url(#hijabGrad)"/>
+              <path d="M42 320 C48 258, 95 238, 150 238 C205 238, 252 258, 258 320 Z" fill="url(#blazerGrad)"/>
+              <path d="M124 242 L176 242 L166 320 L134 320 Z" fill="#f1f5f9"/>
+              <ellipse cx="150" cy="148" rx="44" ry="54" fill="#f3c6a5"/>
+              <ellipse cx="128" cy="158" rx="7" ry="4" fill="#f43f5e" opacity="0.22"/>
+              <ellipse cx="172" cy="158" rx="7" ry="4" fill="#f43f5e" opacity="0.22"/>
+              <path d="M138 172 Q150 182 162 172" stroke="#9f1239" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+              <path d="M124 134 Q133 130 141 134" stroke="#1e293b" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+              <path d="M159 134 Q167 130 176 134" stroke="#1e293b" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+              <circle cx="133" cy="143" r="3.5" fill="#0f172a"/>
+              <circle cx="167" cy="143" r="3.5" fill="#0f172a"/>
+              <rect x="116" y="133" width="30" height="21" rx="7" fill="none" stroke="#b45309" stroke-width="2"/>
+              <rect x="154" y="133" width="30" height="21" rx="7" fill="none" stroke="#b45309" stroke-width="2"/>
+              <line x1="146" y1="142" x2="154" y2="142" stroke="#b45309" stroke-width="2"/>
+              <path d="M98 155 Q150 225 202 155" stroke="#334155" stroke-width="2.5" fill="none"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="relative z-10 mt-4 px-3.5 py-1.5 rounded-full glass-subtile flex items-center gap-2">
+          <span class="relative flex h-2.5 w-2.5 radar-dot">
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5" style="background: var(--lamp-color);"></span>
+          </span>
+          <span class="font-mono-code text-[10px] font-semibold text-zinc-200">OPEN TO RESEARCH & ROLES</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       3. ABOUT & "WHAT I BRING" RECRUITER BENTO GRID
+       ========================================================================= -->
+  <section id="about" class="relative z-10 py-24 px-6 max-w-6xl mx-auto reveal illuminated-panel">
+    <div class="inline-block px-3.5 py-1 rounded-full accent-badge font-mono-code text-[10px] font-semibold tracking-widest uppercase mb-4">
+      ABOUT
+    </div>
+    <h2 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">
+      Curious by nature.
+      <span class="block font-serif-italic text-5xl sm:text-6xl accent-text mt-1">Driven to build.</span>
+    </h2>
+
+    <div class="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+      <!-- Left Frosted Glass Bento Summary Card -->
+      <div class="lg:col-span-5 glass-panel p-8 flex flex-col justify-between gap-6">
+        <div class="relative z-10">
+          <span class="font-mono-code text-[10px] font-bold tracking-widest accent-text uppercase">CURRENTLY</span>
+          <h3 class="text-lg font-bold text-white mt-1">BSc in CSE</h3>
+          <p class="text-sm text-zinc-300/80 mt-0.5">United International University · 3.89 CGPA</p>
+        </div>
+        <hr class="border-white/15 relative z-10" />
+        <div class="relative z-10">
+          <span class="font-mono-code text-[10px] font-bold tracking-widest accent-text uppercase">FOCUS</span>
+          <h3 class="text-lg font-bold text-white mt-1">Full-Stack Dev</h3>
+          <p class="text-sm text-zinc-300/80 mt-0.5">Java · Web Systems · IoT · Healthcare UX</p>
+        </div>
+        <hr class="border-white/15 relative z-10" />
+        <div class="relative z-10">
+          <span class="font-mono-code text-[10px] font-bold tracking-widest accent-text uppercase">INTERESTED IN</span>
+          <h3 class="text-lg font-bold text-white mt-1">Research & Collaboration</h3>
+          <p class="text-sm text-zinc-300/80 mt-0.5">Software problems with real-world impact</p>
+        </div>
+      </div>
+
+      <!-- Right Narrative & Translucent Glass Stat Tiles -->
+      <div class="lg:col-span-7 flex flex-col justify-between gap-8">
+        <div class="glass-panel p-8 space-y-4 text-zinc-300/90 leading-relaxed">
+          <p class="relative z-10 text-xl font-semibold text-white">
+            Hi, I'm Ria — a Computer Science & Engineering student at United International University.
+          </p>
+          <p class="relative z-10">
+            I enjoy building systems that combine clean interfaces, practical logic and real-world problem solving. My projects span Java desktop applications, full-stack web systems, healthcare UX, voice assistants and IoT automation.
+          </p>
+          <p class="relative z-10">
+            I'm especially interested in academia, software development, research-oriented problem solving and creating products that feel simple to use while doing something meaningful underneath.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="glass-panel p-5">
+            <div class="relative z-10">
+              <div class="text-3xl sm:text-4xl font-extrabold text-white">3.89</div>
+              <div class="font-mono-code text-[10px] text-zinc-300/80 mt-1 uppercase">CGPA / 4.00</div>
+            </div>
+          </div>
+          <div class="glass-panel p-5">
+            <div class="relative z-10">
+              <div class="text-3xl sm:text-4xl font-extrabold text-white">18+</div>
+              <div class="font-mono-code text-[10px] text-zinc-300/80 mt-1 uppercase">GITHUB REPOSITORIES</div>
+            </div>
+          </div>
+          <div class="glass-panel p-5">
+            <div class="relative z-10">
+              <div class="text-3xl sm:text-4xl font-extrabold text-white">6th</div>
+              <div class="font-mono-code text-[10px] text-zinc-300/80 mt-1 uppercase">RUNNERS-UP · UIU CSE PROJECT SHOW</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recruiter Value Proposition: "What I Bring" 3-Card Bento Grid -->
+    <div class="mt-14">
+      <div class="flex items-center justify-between mb-6">
+        <span class="font-mono-code text-[11px] font-bold tracking-widest accent-text uppercase">WHAT I BRING // RECRUITER SNAPSHOT</span>
+        <span class="font-mono-code text-[10px] text-zinc-400">03 CORE PILLARS</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="glass-panel p-7 flex flex-col justify-between">
+          <div class="relative z-10">
+            <div class="w-9 h-9 rounded-xl accent-badge font-mono-code text-xs font-bold grid place-items-center mb-4">01</div>
+            <h3 class="text-lg font-bold text-white mb-2">Real-World Clinical & NHANES Data Rigor</h3>
+            <p class="text-xs text-zinc-300/85 leading-relaxed">
+              Experienced with multi-cycle epidemiological cohorts (NHANES 2007–2018), peripheral blood smear imagery, and multimodal oncology records—handling missingness, class imbalance, and statistical validation cleanly.
+            </p>
+          </div>
+          <div class="relative z-10 mt-5 pt-3 border-t border-white/10 font-mono-code text-[10px] accent-text">
+            LIGHTGBM · MULTIMODAL · BIOMARKERS
+          </div>
+        </div>
+
+        <div class="glass-panel p-7 flex flex-col justify-between">
+          <div class="relative z-10">
+            <div class="w-9 h-9 rounded-xl accent-badge font-mono-code text-xs font-bold grid place-items-center mb-4">02</div>
+            <h3 class="text-lg font-bold text-white mb-2">Notebook-to-Clinician ML & Trust Calibration</h3>
+            <p class="text-xs text-zinc-300/85 leading-relaxed">
+              Beyond raw accuracy—building interpretable deep learning pipelines with Grad-CAM visual saliency, confidence calibration, and carbon-aware LLM precision scheduling for sustainable deployment.
+            </p>
+          </div>
+          <div class="relative z-10 mt-5 pt-3 border-t border-white/10 font-mono-code text-[10px] accent-text">
+            GRAD-CAM · EXPLAINABLE AI · GREEN LLM
+          </div>
+        </div>
+
+        <div class="glass-panel p-7 flex flex-col justify-between">
+          <div class="relative z-10">
+            <div class="w-9 h-9 rounded-xl accent-badge font-mono-code text-xs font-bold grid place-items-center mb-4">03</div>
+            <h3 class="text-lg font-bold text-white mb-2">End-to-End Full-Stack, UI/UX & IoT Engineering</h3>
+            <p class="text-xs text-zinc-300/85 leading-relaxed">
+              From Figma healthcare wireframes and React/PHP web platforms to award-winning JavaFX desktop apps and Arduino telemetry systems—shipping complete products from architecture to interface.
+            </p>
+          </div>
+          <div class="relative z-10 mt-5 pt-3 border-t border-white/10 font-mono-code text-[10px] accent-text">
+            REACT · JAVAFX · FIGMA · ARDUINO
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       4. ACADEMIC RECORD, LIVE DHAKA TELEMETRY & ACADEMIC TREND CHART
+       ========================================================================= -->
+  <section id="academics" class="relative z-10 py-24 px-6 max-w-6xl mx-auto reveal illuminated-panel">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+      <div>
+        <div class="inline-block px-3.5 py-1 rounded-full accent-badge font-mono-code text-[10px] font-semibold tracking-widest uppercase mb-4">
+          ACADEMIC RESULTS & TELEMETRY
+        </div>
+        <h2 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">
+          Academic <span class="font-serif-italic text-5xl sm:text-6xl accent-text">record.</span>
+        </h2>
+      </div>
+      <p class="text-sm text-zinc-300/80">Consistent results from SSC through undergraduate study in Dhaka, Bangladesh.</p>
+    </div>
+
+    <!-- Top Milestone Timeline Card -->
+    <div class="glass-panel p-8 sm:p-10 mb-8">
+      <div class="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-8">
+        <!-- 2018 SSC -->
+        <div class="p-5 rounded-2xl glass-subtile">
+          <div class="font-mono-code text-[11px] font-bold text-zinc-300 mb-3">2018</div>
+          <div class="flex items-center mb-5">
+            <span class="w-3.5 h-3.5 rounded-full" style="background: var(--lamp-color);"></span>
+            <div class="h-[2px] flex-1 bg-white/20 ml-2"></div>
+          </div>
+          <div class="text-4xl font-extrabold text-white">5.00</div>
+          <div class="font-mono-code text-[11px] font-bold accent-text mt-2">SSC</div>
+          <div class="text-sm text-zinc-300/80 mt-0.5">BN College, Dhaka</div>
+        </div>
+
+        <!-- 2020 HSC -->
+        <div class="p-5 rounded-2xl glass-subtile">
+          <div class="font-mono-code text-[11px] font-bold text-zinc-300 mb-3">2020</div>
+          <div class="flex items-center mb-5">
+            <span class="w-3.5 h-3.5 rounded-full" style="background: var(--lamp-color);"></span>
+            <div class="h-[2px] flex-1 bg-white/20 ml-2"></div>
+          </div>
+          <div class="text-4xl font-extrabold text-white">5.00</div>
+          <div class="font-mono-code text-[11px] font-bold accent-text mt-2">HSC</div>
+          <div class="text-sm text-zinc-300/80 mt-0.5">Shaheed Bir Uttam Lt. Anwar Girls College</div>
+        </div>
+
+        <!-- Continuing BSc -->
+        <div class="p-5 rounded-2xl glass-subtile">
+          <div class="font-mono-code text-[11px] font-bold accent-text mb-3">CONTINUING</div>
+          <div class="flex items-center mb-5">
+            <span class="relative flex h-3.5 w-3.5 radar-dot">
+              <span class="relative inline-flex rounded-full h-3.5 w-3.5" style="background: var(--lamp-color);"></span>
+            </span>
+            <div class="h-[2px] flex-1 bg-white/20 ml-2"></div>
+          </div>
+          <div class="text-4xl font-extrabold text-white">3.89 <span class="text-base font-mono-code font-normal text-zinc-300">/4.00</span></div>
+          <div class="font-mono-code text-[11px] font-bold accent-text mt-2">BSC IN CSE</div>
+          <div class="text-sm text-zinc-300/80 mt-0.5">United International University</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Split: Live Dhaka Telemetry Widget + Interactive Academic Trend Chart/Table -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <!-- Live Dhaka Bangladesh Clock & Coordinates Glass Widget -->
+      <div class="lg:col-span-4 glass-panel p-7 flex flex-col justify-between">
+        <div class="relative z-10">
+          <div class="flex items-center justify-between mb-4">
+            <span class="font-mono-code text-[10px] font-bold tracking-widest accent-text uppercase">BASE TELEMETRY</span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full glass-subtile font-mono-code text-[10px] text-emerald-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> ONLINE
+            </span>
+          </div>
+          <h3 class="text-xl font-bold text-white">Dhaka, Bangladesh</h3>
+          <p class="font-mono-code text-xs text-zinc-300/85 mt-1">23.8103° N, 90.4125° E · GMT+6</p>
+        </div>
+
+        <div class="relative z-10 my-6 p-4 rounded-2xl glass-subtile">
+          <div class="font-mono-code text-[10px] text-zinc-400 uppercase mb-1">LOCAL STUDIO TIME (BST)</div>
+          <div id="dhakaClock" class="font-mono-code text-2xl sm:text-3xl font-extrabold text-white tracking-tight">--:--:--</div>
+          <div id="dhakaDate" class="font-mono-code text-[10px] text-zinc-300/80 mt-1">Loading Dhaka time...</div>
+        </div>
+
+        <div class="relative z-10 flex items-center justify-between text-[11px] font-mono-code text-zinc-300/80 pt-3 border-t border-white/10">
+          <span>CAMPUS</span>
+          <span class="text-white font-semibold">UIU · MADANI AVENUE</span>
+        </div>
+      </div>
+
+      <!-- Interactive Academic Trend SVG Chart with Chart / Table Toggle -->
+      <div class="lg:col-span-8 glass-panel p-7 flex flex-col justify-between">
+        <div class="relative z-10 flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <span class="font-mono-code text-[10px] font-bold tracking-widest accent-text uppercase">CUMULATIVE TRAJECTORY</span>
+            <h3 class="text-lg font-bold text-white mt-0.5">BSc in CSE Progression (Current: 3.89 / 4.00)</h3>
+          </div>
+          <div class="inline-flex p-1 rounded-full glass-subtile">
+            <button type="button" id="btnTrendChart" onclick="switchAcademicView('chart')" class="px-3.5 py-1 rounded-full accent-badge font-mono-code text-[10px] font-bold transition">CHART</button>
+            <button type="button" id="btnTrendTable" onclick="switchAcademicView('table')" class="px-3.5 py-1 rounded-full font-mono-code text-[10px] text-zinc-300 hover:text-white transition">TABLE</button>
+          </div>
+        </div>
+
+        <!-- SVG Trend View -->
+        <div id="academicChartView" class="relative z-10 w-full">
+          <svg viewBox="0 0 600 185" class="w-full h-auto overflow-visible" aria-label="Academic CGPA Progression Chart">
+            <defs>
+              <linearGradient id="cgpaAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="hsl(var(--hue), 92%, 60%)" stop-opacity="0.38" />
+                <stop offset="100%" stop-color="hsl(var(--hue), 92%, 60%)" stop-opacity="0.0" />
+              </linearGradient>
+            </defs>
+            <!-- Horizontal Reference Grid -->
+            <line x1="40" y1="25" x2="575" y2="25" stroke="rgba(255,255,255,0.08)" stroke-dasharray="4 4" />
+            <line x1="40" y1="75" x2="575" y2="75" stroke="rgba(255,255,255,0.08)" stroke-dasharray="4 4" />
+            <line x1="40" y1="125" x2="575" y2="125" stroke="rgba(255,255,255,0.08)" stroke-dasharray="4 4" />
+            <text x="6" y="29" fill="#9ca3af" font-family="JetBrains Mono" font-size="10">4.00</text>
+            <text x="6" y="79" fill="#9ca3af" font-family="JetBrains Mono" font-size="10">3.85</text>
+            <text x="6" y="129" fill="#9ca3af" font-family="JetBrains Mono" font-size="10">3.70</text>
+
+            <!-- Area & Smooth Trajectory Curve -->
+            <path d="M 60 88 C 125 82, 145 72, 185 68 C 235 63, 265 56, 310 52 C 365 47, 400 44, 445 41 C 495 38, 525 36, 555 36 L 555 145 L 60 145 Z" fill="url(#cgpaAreaGrad)" />
+            <path d="M 60 88 C 125 82, 145 72, 185 68 C 235 63, 265 56, 310 52 C 365 47, 400 44, 445 41 C 495 38, 525 36, 555 36" fill="none" stroke="var(--lamp-color)" stroke-width="3" stroke-linecap="round" />
+
+            <!-- Data Nodes -->
+            <g font-family="JetBrains Mono" font-size="10" text-anchor="middle">
+              <circle cx="60" cy="88" r="5" fill="#07090f" stroke="var(--lamp-color)" stroke-width="2.5" />
+              <text x="60" y="75" fill="#e5e7eb">3.81</text>
+              <text x="60" y="165" fill="#9ca3af">Y1·T1</text>
+
+              <circle cx="185" cy="68" r="5" fill="#07090f" stroke="var(--lamp-color)" stroke-width="2.5" />
+              <text x="185" y="55" fill="#e5e7eb">3.84</text>
+              <text x="185" y="165" fill="#9ca3af">Y1·T3</text>
+
+              <circle cx="310" cy="52" r="5" fill="#07090f" stroke="var(--lamp-color)" stroke-width="2.5" />
+              <text x="310" y="39" fill="#e5e7eb">3.86</text>
+              <text x="310" y="165" fill="#9ca3af">Y2·T2</text>
+
+              <circle cx="445" cy="41" r="5" fill="#07090f" stroke="var(--lamp-color)" stroke-width="2.5" />
+              <text x="445" y="28" fill="#e5e7eb">3.88</text>
+              <text x="445" y="165" fill="#9ca3af">Y3·T1</text>
+
+              <circle cx="555" cy="36" r="6.5" fill="var(--lamp-color)" stroke="#ffffff" stroke-width="2" />
+              <text x="555" y="21" fill="#ffffff" font-weight="700">3.89</text>
+              <text x="555" y="165" fill="var(--lamp-color)" font-weight="700">CURRENT</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Structured Table View -->
+        <div id="academicTableView" class="relative z-10 hidden overflow-x-auto">
+          <table class="w-full text-left font-mono-code text-xs">
+            <thead>
+              <tr class="border-b border-white/15 text-zinc-400">
+                <th class="py-2.5 pr-4">STAGE / TERM</th>
+                <th class="py-2.5 pr-4">INSTITUTION</th>
+                <th class="py-2.5 pr-4">FOCUS MILESTONE</th>
+                <th class="py-2.5 text-right">RESULT</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-white/10 text-zinc-200">
+              <tr>
+                <td class="py-2.5 pr-4">2018 · SSC</td>
+                <td class="py-2.5 pr-4">BN College, Dhaka</td>
+                <td class="py-2.5 pr-4">Science Group</td>
+                <td class="py-2.5 text-right font-bold accent-text">5.00 / 5.00</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-4">2020 · HSC</td>
+                <td class="py-2.5 pr-4">Shaheed Bir Uttam Lt. Anwar Girls College</td>
+                <td class="py-2.5 pr-4">Science Group</td>
+                <td class="py-2.5 text-right font-bold accent-text">5.00 / 5.00</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-4">BSc · Freshman–Sophomore</td>
+                <td class="py-2.5 pr-4">United International University</td>
+                <td class="py-2.5 pr-4">OOP Grader & Core Algorithms</td>
+                <td class="py-2.5 text-right font-bold text-white">3.86 / 4.00</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-4">BSc · Current Standing</td>
+                <td class="py-2.5 pr-4">United International University</td>
+                <td class="py-2.5 pr-4">AI Research & Software Systems</td>
+                <td class="py-2.5 text-right font-bold accent-text">3.89 / 4.00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       5. RESEARCH INTERESTS (05 SELECTED WORKS + FILTER + READ ABSTRACT MODAL)
+       ========================================================================= -->
+  <section id="research" class="relative z-10 py-24 px-6 max-w-6xl mx-auto reveal illuminated-panel">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
+      <div>
+        <div class="inline-block px-3.5 py-1 rounded-full accent-badge font-mono-code text-[10px] font-semibold tracking-widest uppercase mb-4">
+          RESEARCH
+        </div>
+        <h2 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">
+          Research <span class="block font-serif-italic text-5xl sm:text-6xl accent-text mt-1">interests.</span>
+        </h2>
+      </div>
+      <div class="max-w-sm">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full accent-badge font-mono-code text-[10px] font-semibold mb-2">
+          <span class="w-1.5 h-1.5 rounded-full" style="background: var(--lamp-color);"></span> 05 SELECTED WORKS
+        </span>
+        <p class="text-sm text-zinc-300/85">
+          Applied research spanning medical image analysis, cancer outcome prediction, carbon-efficient AI, digital forensics and health data mining.
+        </p>
+      </div>
+    </div>
+
+    <!-- Category Filter Pills -->
+    <div class="flex flex-wrap items-center gap-2 mb-8" id="researchFilters">
+      <button onclick="filterResearch('ALL')" class="res-filter-btn px-3.5 py-1.5 rounded-full accent-badge font-mono-code text-[10px] font-bold transition" data-rf="ALL">ALL (05)</button>
+      <button onclick="filterResearch('HEALTHCARE')" class="res-filter-btn px-3.5 py-1.5 rounded-full glass-subtile font-mono-code text-[10px] text-zinc-300 hover:text-white transition" data-rf="HEALTHCARE">HEALTHCARE AI</button>
+      <button onclick="filterResearch('SYSTEMS')" class="res-filter-btn px-3.5 py-1.5 rounded-full glass-subtile font-mono-code text-[10px] text-zinc-300 hover:text-white transition" data-rf="SYSTEMS">GREEN AI & SECURITY</button>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="researchGrid"></div>
+  </section>
+
+  <!-- =========================================================================
+       6. FEATURED PROJECTS (ALL 8 PROJECTS IN 3D FANNED CAROUSEL + SWIPE)
+       ========================================================================= -->
+  <section id="projects" class="relative z-10 py-24 px-6 max-w-6xl mx-auto reveal illuminated-panel">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      <div>
+        <div class="inline-block px-3.5 py-1 rounded-full accent-badge font-mono-code text-[10px] font-semibold tracking-widest uppercase mb-4">
+          FEATURED PROJECTS
+        </div>
+        <h2 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">
+          PROJECTS <span class="font-mono-code text-sm font-normal text-zinc-400 ml-2">(08 WORKS)</span>
+        </h2>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="prevProject()" class="w-10 h-10 rounded-full glass-subtile hover:border-white/35 grid place-items-center text-white transition" aria-label="Previous project">←</button>
+        <button onclick="nextProject()" class="w-10 h-10 rounded-full glass-subtile hover:border-white/35 grid place-items-center text-white transition" aria-label="Next project">→</button>
+        <button id="pauseBtn" onclick="toggleAutoPlay()" class="px-4 py-2.5 rounded-full glass-subtile hover:border-white/35 font-mono-code text-[10px] font-semibold text-zinc-200 transition">
+          PAUSE
+        </button>
+        <!-- Time Rewind Physics Reset Deck Button -->
+        <button id="rewindDeckBtn" class="phys-btn rewind-btn !h-10 !px-4 !text-[10px]" aria-label="Reset Deck">
+          <span class="vhs-lines"></span>
+          <span class="btn-icon">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 105.64-12.36L1 10"/>
+            </svg>
+          </span>
+          <span class="btn-text">RESET DECK</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 3D Fanned Frosted Glass Card Deck -->
+    <div class="deck-container" id="projectDeck"></div>
+
+    <!-- Numbered Project Quick-Jump Pills -->
+    <div class="mt-6 flex flex-wrap items-center justify-center gap-2" id="projectPills"></div>
+  </section>
+
+  <!-- =========================================================================
+       7. SKILLS, "HOW I WORK" 6-STEP PIPELINE & COGNITIVE STRENGTHS (P01-P08)
+       ========================================================================= -->
+  <section id="skills" class="relative z-10 py-24 px-6 max-w-6xl mx-auto reveal illuminated-panel">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
+      <div>
+        <div class="inline-block px-3.5 py-1 rounded-full accent-badge font-mono-code text-[10px] font-semibold tracking-widest uppercase mb-4">
+          SKILLS & WORKFLOW
+        </div>
+        <h2 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">
+          Areas of <span class="font-serif-italic text-5xl sm:text-6xl accent-text">practice.</span>
+        </h2>
+      </div>
+
+      <!-- Love Wave Physics Endorse Button -->
+      <div id="endorseStage" class="relative inline-flex items-center">
+        <button id="endorseBtn" class="phys-btn endorse-btn !h-11 !px-5" aria-label="Endorse Stack" aria-pressed="false">
+          <span class="btn-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/>
+            </svg>
+          </span>
+          <span class="btn-text">ENDORSE STACK</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Part A: 08 Areas of Practice + Interactive Glass Constellation Hub -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-10">
+      <div class="lg:col-span-5 glass-panel p-6">
+        <div class="relative z-10">
+          <div class="font-mono-code text-[10px] font-bold tracking-widest accent-text uppercase mb-4">AREAS OF PRACTICE (01 — 08)</div>
+          <div class="space-y-2" id="practiceList"></div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 flex flex-col gap-6">
+        <div class="glass-panel p-8 min-h-[290px] flex flex-col justify-between">
+          <div class="relative z-10">
+            <div class="flex items-center justify-between mb-6">
+              <span class="font-mono-code text-[10px] font-bold tracking-widest text-zinc-300 uppercase">TECHNICAL CONSTELLATION HUB</span>
+              <span id="activePracticeTag" class="px-3 py-1 rounded-full accent-badge font-mono-code text-[10px]">ALL DOMAINS</span>
+            </div>
+            <div class="flex flex-wrap gap-2.5" id="skillConstellation"></div>
+          </div>
+          <p id="practiceSummary" class="relative z-10 mt-8 pt-4 border-t border-white/15 text-xs font-mono-code text-zinc-300/90">
+            Click any Area of Practice on the left to illuminate matching languages, frameworks, and tools.
+          </p>
+        </div>
+
+        <!-- Open Source / Code Glass Banner -->
+        <div class="glass-panel p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="relative z-10">
+            <span class="font-mono-code text-[10px] font-bold tracking-widest accent-text uppercase">OPEN SOURCE / CODE</span>
+            <h3 class="text-lg font-bold text-white mt-0.5">18+ Public Repositories on GitHub</h3>
+            <p class="text-xs text-zinc-300/80 mt-0.5">Explore implementations across JavaFX, React, Python AI, and Arduino IoT.</p>
+          </div>
+          <a href="https://github.com" target="_blank" rel="noopener" class="relative z-10 px-4 py-2.5 rounded-full accent-badge font-mono-code text-xs font-semibold hover:brightness-110 transition inline-flex items-center gap-2 self-start sm:self-center">
+            <span>VIEW GITHUB</span>
+            <span>↗</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Part B: "How I Work" 6-Step Engineering & Research Pipeline -->
+    <div class="glass-panel p-8 mb-10">
+      <div class="relative z-10">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+          <span class="font-mono-code text-[10px] font-bold tracking-widest accent-text uppercase">HOW I WORK // 6-STEP PIPELINE</span>
+          <span class="font-mono-code text-[10px] text-zinc-400">FROM HYPOTHESIS TO PRODUCTION</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5" id="workflowPipeline"></div>
+      </div>
+    </div>
+
+    <!-- Part C: Interactive Cognitive Strengths Selector (P01 - P08) -->
+    <div class="glass-panel p-8">
+      <div class="relative z-10">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <span class="font-mono-code text-[10px] font-bold tracking-widest accent-text uppercase">COGNITIVE STRENGTHS (P01 — P08)</span>
+          <span id="activeCogBadge" class="font-mono-code text-[10px] text-zinc-300">CLICK ANY PILL TO INSPECT</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5" id="cognitiveGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       8. EXPERIENCE & EDUCATION ("Where I've been.")
+       ========================================================================= -->
+  <section id="experience" class="relative z-10 py-24 px-6 max-w-6xl mx-auto reveal illuminated-panel">
+    <div class="inline-block px-3.5 py-1 rounded-full accent-badge font-mono-code text-[10px] font-semibold tracking-widest uppercase mb-4">
+      EXPERIENCE & EDUCATION
+    </div>
+    <h2 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white mb-12">
+      Where I've <span class="block font-serif-italic text-5xl sm:text-6xl accent-text mt-1">been.</span>
+    </h2>
+
+    <div class="space-y-4">
+      <div class="glass-panel p-6 sm:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="relative z-10 flex items-center gap-6">
+          <span class="inline-flex items-center gap-2 font-mono-code text-xs font-bold accent-text w-20">
+            <span class="w-2 h-2 rounded-full" style="background: var(--lamp-color);"></span> 2023
+          </span>
+          <div>
+            <h3 class="text-lg font-bold text-white">Grader — Object Oriented Programming</h3>
+            <p class="text-sm text-zinc-300/80">United International University · Fall 2023</p>
+          </div>
+        </div>
+        <span class="relative z-10 font-mono-code text-[10px] px-3.5 py-1 rounded-full glass-subtile text-zinc-200 self-start sm:self-center">ACADEMIC ROLE</span>
+      </div>
+
+      <div class="glass-panel p-6 sm:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="relative z-10 flex items-center gap-6">
+          <span class="inline-flex items-center gap-2 font-mono-code text-xs font-bold accent-text w-20">
+            <span class="w-2 h-2 rounded-full" style="background: var(--lamp-color);"></span> 2025
+          </span>
+          <div>
+            <h3 class="text-lg font-bold text-white">6th Runners-up — CSE Project Show</h3>
+            <p class="text-sm text-zinc-300/80">Advanced Object Oriented Programming · Spring 2025</p>
+          </div>
+        </div>
+        <span class="relative z-10 font-mono-code text-[10px] px-3.5 py-1 rounded-full accent-badge self-start sm:self-center">AWARD</span>
+      </div>
+
+      <div class="glass-panel p-6 sm:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="relative z-10 flex items-center gap-6">
+          <span class="inline-flex items-center gap-2 font-mono-code text-xs font-bold accent-text w-20">
+            <span class="w-2 h-2 rounded-full" style="background: var(--lamp-color);"></span> Now
+          </span>
+          <div>
+            <h3 class="text-lg font-bold text-white">BSc in Computer Science & Engineering</h3>
+            <p class="text-sm text-zinc-300/80">United International University · CGPA 3.89 / 4.00 · Continuing</p>
+          </div>
+        </div>
+        <span class="relative z-10 font-mono-code text-[10px] px-3.5 py-1 rounded-full glass-subtile text-zinc-200 self-start sm:self-center">UNDERGRADUATE</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       9. CONTACT, DUPLICATION SCAN COPY EMAIL & INTERACTIVE FAQ ACCORDION
+       ========================================================================= -->
+  <section id="contact" class="relative z-10 py-24 px-6 max-w-6xl mx-auto reveal illuminated-panel">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+      <!-- Left Info, Social Links, Copy Email Pill & FAQ Accordion -->
+      <div class="lg:col-span-5 space-y-8">
+        <div>
+          <div class="inline-block px-3.5 py-1 rounded-full accent-badge font-mono-code text-[10px] font-semibold tracking-widest uppercase mb-4">
+            LET'S TALK
+          </div>
+          <h2 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">
+            Have an idea?
+            <span class="block font-serif-italic text-5xl sm:text-6xl accent-text mt-1">Let's build it.</span>
+          </h2>
+          <p class="mt-5 text-zinc-300/85 leading-relaxed">
+            I'm open to opportunities, collaborations, research projects and interesting software problems.
+          </p>
+
+          <!-- Social Links + Duplication Scan Copy Email Pill -->
+          <div id="contactActionStage" class="relative mt-7 flex flex-wrap items-center gap-3">
+            <button type="button" id="copyEmailBtn" class="phys-btn !h-10 !px-4 !text-[11px]" aria-label="Copy Email">
+              <span class="scan-beam"></span>
+              <span class="btn-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2"/>
+                  <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                </svg>
+              </span>
+              <span class="btn-text">COPY EMAIL</span>
+            </button>
+
+            <a href="https://mail.google.com/mail/?view=cm&fs=1&to=afiatasnimria@gmail.com" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-full accent-badge font-mono-code text-[11px] font-semibold hover:brightness-110 transition inline-flex items-center gap-1.5">
+              <span>GMAIL</span><span>↗</span>
+            </a>
+            <a href="https://github.com" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-full glass-subtile hover:border-white/35 font-mono-code text-[11px] font-semibold text-zinc-100 transition inline-flex items-center gap-1.5">
+              <span>GITHUB</span><span>↗</span>
+            </a>
+            <a href="https://www.linkedin.com" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-full glass-subtile hover:border-white/35 font-mono-code text-[11px] font-semibold text-zinc-100 transition inline-flex items-center gap-1.5">
+              <span>LINKEDIN</span><span>↗</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Interactive Frosted Glass FAQ Accordion -->
+        <div class="glass-panel p-6">
+          <div class="relative z-10">
+            <div class="font-mono-code text-[10px] font-bold tracking-widest accent-text uppercase mb-4">FREQUENTLY ASKED QUESTIONS</div>
+            <div class="space-y-2.5" id="faqAccordion"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Frosted Glass Contact Form with Sealed Delivery Envelope Submit -->
+      <div class="lg:col-span-7">
+        <form id="contactForm" class="glass-panel p-8 sm:p-10 space-y-5 relative">
+          <div class="relative z-10">
+            <label class="block font-mono-code text-[10px] font-bold tracking-wider text-zinc-300 uppercase mb-2">NAME</label>
+            <input type="text" required placeholder="Your name" class="w-full px-4 py-3 rounded-xl bg-white/[0.06] border border-white/15 text-white placeholder-zinc-500 focus:border-white/45 focus:bg-white/[0.09] focus:outline-none text-sm transition backdrop-blur-md" />
+          </div>
+
+          <div class="relative z-10">
+            <label class="block font-mono-code text-[10px] font-bold tracking-wider text-zinc-300 uppercase mb-2">EMAIL</label>
+            <input type="email" required placeholder="you@example.com" class="w-full px-4 py-3 rounded-xl bg-white/[0.06] border border-white/15 text-white placeholder-zinc-500 focus:border-white/45 focus:bg-white/[0.09] focus:outline-none text-sm transition backdrop-blur-md" />
+          </div>
+
+          <div class="relative z-10">
+            <label class="block font-mono-code text-[10px] font-bold tracking-wider text-zinc-300 uppercase mb-2">MESSAGE</label>
+            <textarea rows="5" required placeholder="Tell me about your project, research collaboration, or idea..." class="w-full px-4 py-3 rounded-xl bg-white/[0.06] border border-white/15 text-white placeholder-zinc-500 focus:border-white/45 focus:bg-white/[0.09] focus:outline-none text-sm transition resize-none backdrop-blur-md"></textarea>
+          </div>
+
+          <!-- Sealed Delivery Envelope Physics Button Stage -->
+          <div id="submitEnvelopeStage" class="relative z-10 pt-2 h-16 flex items-center justify-center">
+            <button type="submit" id="sealedSubmitBtn" class="phys-btn w-full" aria-label="Send Message">
+              <span class="btn-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                  <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                </svg>
+              </span>
+              <span class="btn-text">SEND MESSAGE</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Frosted Glass Footer -->
+  <footer class="relative z-10 border-t border-white/10 bg-white/[0.02] backdrop-blur-md py-8 px-6 text-center font-mono-code text-xs text-zinc-400">
+    Afia Tasnim Ria · 2026 · Research · Build · Evolve
+  </footer>
+
+  <!-- =========================================================================
+       FROSTED GLASS CASE STUDY & RESEARCH ABSTRACT MODAL
+       ========================================================================= -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-md" onclick="closeDetailModal(event)">
+    <div class="glass-panel max-w-xl w-full p-7 sm:p-9 relative border border-white/25" onclick="event.stopPropagation()">
+      <div class="relative z-10 flex items-start justify-between gap-4 mb-4">
+        <div>
+          <span id="modalBadge" class="inline-block px-3 py-1 rounded-full accent-badge font-mono-code text-[10px] font-bold uppercase mb-2">CASE STUDY</span>
+          <h3 id="modalTitle" class="text-2xl font-extrabold text-white">Title</h3>
+        </div>
+        <button onclick="closeDetailModal()" class="w-9 h-9 rounded-full glass-subtile hover:border-white/40 grid place-items-center text-zinc-200 transition" aria-label="Close modal">✕</button>
+      </div>
+      <p id="modalDesc" class="relative z-10 text-sm text-zinc-200/90 leading-relaxed mb-5"></p>
+      <div id="modalHighlights" class="relative z-10 space-y-2 mb-6"></div>
+      <div id="modalTags" class="relative z-10 flex flex-wrap gap-2"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       FLOATING "ASK RIA AI" QUICK-CHAT ASSISTANT DRAWER
+       ========================================================================= -->
+  <div class="fixed bottom-6 right-6 z-40 flex flex-col items-end">
+    <div id="riaChatDrawer" class="hidden mb-3 w-80 sm:w-96 glass-panel p-5 border border-white/25 shadow-2xl">
+      <div class="relative z-10">
+        <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/15">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full" style="background: var(--lamp-color);"></span>
+            <span class="font-mono-code text-xs font-bold text-white">ASK RIA AI</span>
+          </div>
+          <button type="button" onclick="toggleRiaChat()" class="text-xs text-zinc-400 hover:text-white">✕</button>
+        </div>
+        <div id="riaChatLog" class="space-y-2.5 max-h-52 overflow-y-auto pr-1 text-xs mb-3">
+          <div class="p-3 rounded-2xl glass-subtile text-zinc-200">
+            Hi! Ask me about Afia Tasnim Ria's <span class="accent-text font-semibold">research papers</span>, <span class="accent-text font-semibold">3.89 CGPA</span>, <span class="accent-text font-semibold">projects</span>, or <span class="accent-text font-semibold">open roles</span>.
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-1.5 mb-2.5">
+          <button type="button" onclick="askRiaPrompt('Research focus?')" class="px-2.5 py-1 rounded-full glass-subtile hover:border-white/35 font-mono-code text-[10px] text-zinc-200">Research focus?</button>
+          <button type="button" onclick="askRiaPrompt('Academic record?')" class="px-2.5 py-1 rounded-full glass-subtile hover:border-white/35 font-mono-code text-[10px] text-zinc-200">CGPA & Awards?</button>
+          <button type="button" onclick="askRiaPrompt('Core tech stack?')" class="px-2.5 py-1 rounded-full glass-subtile hover:border-white/35 font-mono-code text-[10px] text-zinc-200">Tech stack?</button>
+        </div>
+        <form onsubmit="handleRiaChatSubmit(event)" class="flex gap-2">
+          <input id="riaChatInput" type="text" placeholder="Ask a question..." class="flex-1 px-3 py-2 rounded-xl bg-white/[0.06] border border-white/15 text-xs text-white placeholder-zinc-400 focus:outline-none" />
+          <button type="submit" class="px-3.5 py-2 rounded-xl accent-badge font-mono-code text-[10px] font-bold">ASK</button>
+        </form>
+      </div>
+    </div>
+
+    <button type="button" onclick="toggleRiaChat()" class="px-4 py-3 rounded-full glass-panel border border-white/25 shadow-2xl flex items-center gap-2.5 font-mono-code text-xs font-bold text-white hover:scale-105 transition">
+      <span class="relative flex h-2.5 w-2.5 radar-dot">
+        <span class="relative inline-flex rounded-full h-2.5 w-2.5" style="background: var(--lamp-color);"></span>
+      </span>
+      <span>ASK RIA AI</span>
+    </button>
+  </div>
+
+  <!-- Glass Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-6 z-50 translate-y-20 opacity-0 pointer-events-none transition-all duration-300 glass-panel px-4 py-3 rounded-2xl shadow-2xl border border-white/20 flex items-center gap-2.5 font-mono-code text-xs">
+    <span class="w-2 h-2 rounded-full" style="background: var(--lamp-color);"></span>
+    <span id="toastMsg">Notification</span>
+  </div>
+
+  <script>
+    (() => {
+      /* =========================================================================
+         UTILITIES: WEB AUDIO SYNTHESIS, CANVAS LAYERS, AND GSAP HELPERS
+         ========================================================================= */
+      const rand = (a, b) => a + Math.random() * (b - a);
+
+      let audioCtx = null;
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      }
+
+      function playTone(freq = 440, dur = 0.15, type = 'sine', vol = 0.08) {
+        try {
+          ensureAudio();
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = type;
+          o.frequency.value = freq;
+          g.gain.setValueAtTime(vol, audioCtx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+          o.connect(g);
+          g.connect(audioCtx.destination);
+          o.start();
+          o.stop(audioCtx.currentTime + dur);
+        } catch (_) {}
+      }
+
+      function playNoise(dur = 0.18, vol = 0.05) {
+        try {
+          ensureAudio();
+          const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+          const s = audioCtx.createBufferSource(), g = audioCtx.createGain();
+          s.buffer = buf;
+          g.gain.setValueAtTime(vol, audioCtx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+          s.connect(g);
+          g.connect(audioCtx.destination);
+          s.start();
+        } catch (_) {}
+      }
+
+      function splitChars(el, text) {
+        el.innerHTML = '';
+        return [...text].map((c, i) => {
+          const s = document.createElement('span');
+          s.className = 'ch';
+          s.style.setProperty('--i', i);
+          s.textContent = c === ' ' ? '\u00A0' : c;
+          el.appendChild(s);
+          return s;
+        });
+      }
+
+      function relPos(el, stage) {
+        const r = el.getBoundingClientRect(), s = stage.getBoundingClientRect();
+        return { x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height / 2, w: r.width, h: r.height, l: r.left - s.left, t: r.top - s.top };
+      }
+
+      function rrPath(c, x, y, w, h, r) {
+        c.beginPath();
+        if (c.roundRect) c.roundRect(x, y, w, h, r);
+        else c.rect(x, y, w, h);
+      }
+
+      function createStageLayer(stage, z) {
+        const c = document.createElement('canvas');
+        c.className = 'stage-layer';
+        c.style.zIndex = z;
+        stage.appendChild(c);
+        const L = { c, ctx: c.getContext('2d'), w: 1, h: 1 };
+        L.fit = () => {
+          const w = stage.clientWidth, h = stage.clientHeight, d = Math.min(2, window.devicePixelRatio || 1);
+          if (!w || !h) return;
+          L.w = w; L.h = h;
+          c.width = Math.round(w * d);
+          c.height = Math.round(h * d);
+          L.ctx.setTransform(d, 0, 0, d, 0, 0);
+        };
+        L.fit();
+        try { new ResizeObserver(() => L.fit()).observe(stage); } catch (_) {}
+        L.clear = () => L.ctx.clearRect(0, 0, L.w, L.h);
+        return L;
+      }
+
+      function createBtnCanvas(btn) {
+        const c = document.createElement('canvas');
+        c.className = 'btn-cv';
+        btn.prepend(c);
+        const B = { c, ctx: c.getContext('2d'), w: 1, h: 1 };
+        B.fit = () => {
+          const w = btn.clientWidth, h = btn.clientHeight, d = Math.min(2, window.devicePixelRatio || 1);
+          if (!w || !h) return;
+          B.w = w; B.h = h;
+          c.width = Math.round(w * d);
+          c.height = Math.round(h * d);
+          B.ctx.setTransform(d, 0, 0, d, 0, 0);
+        };
+        B.fit();
+        try { new ResizeObserver(() => B.fit()).observe(btn); } catch (_) {}
+        B.clear = () => B.ctx.clearRect(0, 0, B.w, B.h);
+        return B;
+      }
+
+      function spawnChip(stage, btn, text) {
+        const el = document.createElement('span');
+        el.className = 'fx-chip';
+        el.textContent = text;
+        stage.appendChild(el);
+        const p = relPos(btn, stage);
+        el.style.left = p.x + 'px';
+        el.style.top = (p.t - 34) + 'px';
+        gsap.fromTo(el, { xPercent: -50, y: 8, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: 'back.out(2)' });
+        gsap.to(el, { y: -12, opacity: 0, delay: 1.8, duration: 0.45, onComplete: () => el.remove() });
+      }
+
+      /* =========================================================================
+         1. PULL-CORD DESK LAMP STUDIO LIGHTING CONTROLLER (5 HUES + DIMMED)
+         ========================================================================= */
+      const root = document.documentElement;
+      const cord = document.getElementById('cord');
+      const cordLine = document.getElementById('cordLine');
+      const cordHandle = document.getElementById('cordHandle');
+      const hueLabel = document.getElementById('hueLabel');
+
+      const studioThemes = [
+        { hue: 45,  name: 'Warm Amber · 45°' },
+        { hue: 182, name: 'Electric Cyan · 182°' },
+        { hue: 152, name: 'Emerald Mint · 152°' },
+        { hue: 255, name: 'Indigo Violet · 255°' },
+        { hue: 342, name: 'Crimson Rose · 342°' }
+      ];
+      let themeStep = 0;
+
+      function applyTheme(idx) {
+        const theme = studioThemes[idx];
+        root.style.setProperty('--hue', theme.hue);
+        hueLabel.textContent = theme.name;
+      }
+
+      const REST_Y = 240;
+      const cordState = {
+        y: REST_Y,
+        vy: 0,
+        targetY: REST_Y,
+        isDragging: false,
+        dragStartY: 0,
+        dragTriggered: false
+      };
+
+      function triggerLampToggle() {
+        themeStep++;
+        if (themeStep < studioThemes.length) {
+          document.body.classList.add('on');
+          applyTheme(themeStep);
+          playTone(1150, 0.045, 'triangle', 0.11);
+        } else if (themeStep === studioThemes.length) {
+          document.body.classList.remove('on');
+          hueLabel.textContent = 'Dimmed Studio Silhouette · OFF';
+          playTone(740, 0.045, 'triangle', 0.11);
+        } else {
+          themeStep = 0;
+          document.body.classList.add('on');
+          applyTheme(0);
+          playTone(1150, 0.045, 'triangle', 0.11);
+        }
+        cordState.vy += 560;
+      }
+
+      cord.addEventListener('click', () => {
+        if (cordState.dragTriggered) { cordState.dragTriggered = false; return; }
+        triggerLampToggle();
+      });
+      cord.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); triggerLampToggle(); }
+      });
+      cord.addEventListener('pointerdown', (e) => {
+        cordState.isDragging = true;
+        cordState.dragStartY = e.clientY;
+        cordState.dragTriggered = false;
+        cord.setPointerCapture(e.pointerId);
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!cordState.isDragging) return;
+        const dy = Math.max(0, Math.min(68, e.clientY - cordState.dragStartY));
+        cordState.targetY = REST_Y + dy;
+        if (dy > 26 && !cordState.dragTriggered) {
+          cordState.dragTriggered = true;
+          triggerLampToggle();
+        }
+      });
+      window.addEventListener('pointerup', (e) => {
+        if (!cordState.isDragging) return;
+        cordState.isDragging = false;
+        cordState.targetY = REST_Y;
+        try { cord.releasePointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      /* =========================================================================
+         2. FRESNEL SPOTLIGHT NAVIGATION BAR
+         ========================================================================= */
+      const navbarEl = document.getElementById('fresnelNavbar');
+      const pivotEl = document.getElementById('fresnelOpticalPivot');
+      const spotPoolEl = document.getElementById('fresnelSpotPool');
+      const rimTrackEl = document.getElementById('specularRimTrack');
+      const surfaceWashEl = document.getElementById('specularSurfaceWash');
+      const dustCanvas = document.getElementById('volumetricDustCanvas');
+      const dCtx = dustCanvas.getContext('2d');
+      const navTargets = Array.from(navbarEl.querySelectorAll('[data-nav-target]'));
+
+      let activeNavIdx = 1;
+      let hoveredNavIdx = null;
+      let isNavHovered = false;
+
+      const navSpring = {
+        x: 0, vx: 0, w: 72, vw: 0, angle: 0, vAngle: 0,
+        targetX: 0, targetW: 72, targetAngle: 0,
+        stiffness: 0.14, damping: 0.75
+      };
+
+      function setLitNav(idx) {
+        navTargets.forEach((el, i) => el.classList.toggle('is-lit', i === idx));
+      }
+
+      function aimSpotlightAt(idx) {
+        const el = navTargets[idx];
+        if (!el) return;
+        const navRect = navbarEl.getBoundingClientRect();
+        const elRect = el.getBoundingClientRect();
+        const pivotRect = pivotEl.getBoundingClientRect();
+        const localLeft = elRect.left - navRect.left;
+        const localCenter = localLeft + elRect.width / 2;
+        navSpring.targetX = localLeft;
+        navSpring.targetW = elRect.width;
+        const dx = (navRect.left + localCenter) - pivotRect.left;
+        const dy = (navRect.top + 12) - pivotRect.top;
+        navSpring.targetAngle = -(Math.atan2(dx, dy) * (180 / Math.PI));
+      }
+
+      navTargets.forEach((el, idx) => {
+        el.addEventListener('mouseenter', () => { hoveredNavIdx = idx; setLitNav(idx); aimSpotlightAt(idx); });
+        el.addEventListener('click', () => {
+          activeNavIdx = idx;
+          navTargets.forEach((item, i) => {
+            if (i === activeNavIdx) item.setAttribute('aria-current', 'page');
+            else item.removeAttribute('aria-current');
+          });
+          setLitNav(activeNavIdx);
+          aimSpotlightAt(activeNavIdx);
+        });
+      });
+
+      navbarEl.addEventListener('mouseenter', () => { isNavHovered = true; });
+      navbarEl.addEventListener('mouseleave', () => {
+        isNavHovered = false; hoveredNavIdx = null;
+        setLitNav(activeNavIdx); aimSpotlightAt(activeNavIdx);
+      });
+
+      const sectionIds = ['hero', 'about', 'academics', 'research', 'projects', 'skills', 'experience', 'contact'];
+      window.addEventListener('scroll', () => {
+        if (isNavHovered) return;
+        let currentIdx = 1;
+        sectionIds.forEach((id, idx) => {
+          const sec = document.getElementById(id);
+          if (sec && window.scrollY >= sec.offsetTop - 260) currentIdx = idx;
+        });
+        if (currentIdx !== activeNavIdx) {
+          activeNavIdx = currentIdx;
+          setLitNav(activeNavIdx);
+          aimSpotlightAt(activeNavIdx);
+        }
+      });
+
+      const motes = Array.from({ length: 42 }, () => ({
+        x: Math.random() * dustCanvas.width,
+        y: Math.random() * dustCanvas.height,
+        r: 0.65 + Math.random() * 1.2,
+        vx: (Math.random() - 0.5) * 0.22,
+        vy: -0.05 - Math.random() * 0.18,
+        alpha: 0.35 + Math.random() * 0.6,
+        phase: Math.random() * Math.PI * 2
+      }));
+
+      function renderDust(now, angleDeg) {
+        dCtx.clearRect(0, 0, dustCanvas.width, dustCanvas.height);
+        const pivotX = dustCanvas.width / 2, pivotY = 4, beamLen = 115;
+        const theta = (-angleDeg * Math.PI) / 180;
+        const dirX = Math.sin(theta), dirY = Math.cos(theta);
+        const perpX = Math.cos(theta), perpY = -Math.sin(theta);
+
+        for (const m of motes) {
+          m.x += m.vx + Math.sin(now * 0.001 + m.phase) * 0.12;
+          m.y += m.vy;
+          if (m.y < 10) { m.y = beamLen + 10; m.x = pivotX + (Math.random() - 0.5) * 520; }
+          const rx = m.x - pivotX, ry = m.y - pivotY;
+          const axial = rx * dirX + ry * dirY;
+          const radial = Math.abs(rx * perpX + ry * perpY);
+          if (axial > 12 && axial < beamLen) {
+            const halfW = 14 + (axial / beamLen) * 92;
+            if (radial < halfW) {
+              const a = m.alpha * Math.pow(1 - radial / halfW, 1.5) * (1 - axial / beamLen);
+              if (a > 0.02) {
+                dCtx.beginPath();
+                dCtx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+                dCtx.fillStyle = `rgba(255, 245, 220, ${a.toFixed(3)})`;
+                dCtx.fill();
+              }
+            }
+          }
+        }
+      }
+
+      /* =========================================================================
+         3. PHYSICS & LIQUID BUTTON ANIMATIONS
+         ========================================================================= */
+
+      // 3A. NAVBAR EXPANDING LENS SEARCH PILL
+      (() => {
+        const pill = document.getElementById('navSearchPill');
+        const ico = document.getElementById('navSearchIcon');
+        const inp = document.getElementById('navSearchInput');
+        const cls = document.getElementById('navSearchClose');
+        const sweep = pill.querySelector('.sweep');
+        const navList = document.getElementById('navLinksList');
+        let open = false;
+
+        function setOpen(next) {
+          if (open === next) return;
+          open = next;
+          pill.classList.toggle('is-open', open);
+          const targetW = window.innerWidth < 640 ? 185 : 240;
+
+          if (open) {
+            playTone(760, 0.09, 'sine', 0.06);
+            if (window.innerWidth < 860 && navList) {
+              gsap.to(navList, { opacity: 0.25, duration: 0.25 });
+            }
+            gsap.timeline({
+              onComplete: () => {
+                inp.style.pointerEvents = 'auto';
+                cls.style.pointerEvents = 'auto';
+                inp.focus();
+              }
+            })
+              .to(ico.querySelector('svg'), { rotation: 90, duration: 0.4, ease: 'back.out(2)' })
+              .to(pill, { width: targetW, duration: 0.48, ease: 'elastic.out(1, 0.72)' }, 0)
+              .fromTo(sweep, { x: -40 }, { x: targetW + 20, duration: 0.55, ease: 'power2.out' }, 0.05)
+              .to(inp, { opacity: 1, duration: 0.24 }, 0.2)
+              .to(cls, { opacity: 1, scale: 1, duration: 0.26, ease: 'back.out(2.2)' }, 0.24);
+          } else {
+            playTone(520, 0.09, 'sine', 0.05);
+            inp.style.pointerEvents = 'none';
+            cls.style.pointerEvents = 'none';
+            if (navList) gsap.to(navList, { opacity: 1, duration: 0.25 });
+
+            gsap.timeline()
+              .to([inp, cls], { opacity: 0, duration: 0.16 })
+              .set(cls, { scale: 0.3 })
+              .to(ico.querySelector('svg'), { rotation: 0, duration: 0.35, ease: 'power2.out' }, 0.08)
+              .to(pill, { width: 34, duration: 0.4, ease: 'power3.inOut' }, 0.08);
+          }
+        }
+
+        function runPortfolioSearch(query) {
+          const q = query.trim().toLowerCase();
+          if (!q) return;
+
+          const searchIndex = [
+            { keys: ['leukemia', 'cell', 'hematology', 'blood', 'classification'], sec: 'research', label: 'Research: Leukemia Cell Classification' },
+            { keys: ['pan-cancer', 'cancer', 'survival', 'oncology', 'multimodal'], sec: 'research', label: 'Research: Pan-Cancer Survival Prediction' },
+            { keys: ['carbon', 'green', 'llm', 'precision', 'scheduling'], sec: 'research', label: 'Research: Carbon-Aware LLM Scheduling' },
+            { keys: ['forensic', 'container', 'security', 'artifact'], sec: 'research', label: 'Research: Container Forensic Artifacts' },
+            { keys: ['gdm', 'diabetes', 'biomarker', 'gestational'], sec: 'research', label: 'Research: GDM Biomarkers Study' },
+            { keys: ['puzzle', 'javafx', 'game'], sec: 'projects', projIdx: 0, label: 'Project: Multilevel Puzzle Solving Game' },
+            { keys: ['patient', 'patientcare', 'figma', 'healthcare', 'ux'], sec: 'projects', projIdx: 1, label: 'Project: PatientCare System' },
+            { keys: ['tournymate', 'tournament', 'bracket', 'php'], sec: 'projects', projIdx: 2, label: 'Project: TournyMate' },
+            { keys: ['voice', 'assistant', 'speech', 'pyttsx3'], sec: 'projects', projIdx: 3, label: 'Project: Voice-Controlled Assistant' },
+            { keys: ['fish', 'pond', 'iot', 'arduino', 'aquaculture'], sec: 'projects', projIdx: 4, label: 'Project: Automated Fish Pond' },
+            { keys: ['yoga', 'studio', 'booking'], sec: 'projects', projIdx: 5, label: 'Project: Yoga Center Management' },
+            { keys: ['scholarship', 'scholarshiphunt', 'react'], sec: 'projects', projIdx: 6, label: 'Project: ScholarshipHunt' },
+            { keys: ['mini', 'arcade', 'snake'], sec: 'projects', projIdx: 7, label: 'Project: Mini Games Collection' },
+            { keys: ['cgpa', '3.89', 'gpa', 'ssc', 'hsc', 'academic', 'uiu'], sec: 'academics', label: 'Academic Record · 3.89 CGPA' },
+            { keys: ['skill', 'python', 'java', 'mysql', 'practice', 'cognitive'], sec: 'skills', label: 'Areas of Practice & Technical Stack' },
+            { keys: ['grader', 'award', 'runners', 'experience'], sec: 'experience', label: 'Experience & Honors' },
+            { keys: ['contact', 'email', 'hire', 'collaborate'], sec: 'contact', label: 'Contact & Collaboration' }
+          ];
+
+          const hit = searchIndex.find(item => item.keys.some(k => k.includes(q) || q.includes(k)));
+          if (hit) {
+            if (typeof hit.projIdx === 'number') window.selectProject(hit.projIdx);
+            const targetEl = document.getElementById(hit.sec);
+            if (targetEl) {
+              targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              targetEl.classList.add('search-hit-glow');
+              setTimeout(() => targetEl.classList.remove('search-hit-glow'), 1800);
+            }
+            openToast(`Found: ${hit.label}`);
+            playTone(1046, 0.14, 'sine', 0.06);
+          } else {
+            openToast(`No exact match for "${query}" — try "AI", "Java", "IoT", or "CGPA"`);
+            playTone(320, 0.15, 'sine', 0.05);
+          }
+        }
+
+        ico.addEventListener('click', () => {
+          if (!open) setOpen(true);
+          else if (inp.value.trim()) runPortfolioSearch(inp.value);
+          else inp.focus();
+        });
+        cls.addEventListener('click', (e) => {
+          e.stopPropagation();
+          inp.value = '';
+          setOpen(false);
+        });
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            inp.value = '';
+            setOpen(false);
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            runPortfolioSearch(inp.value);
+          }
+        });
+      })();
+
+      // 3B. HERO "DOWNLOAD CV" — WATER FILLING UP SIMULATION
+      (() => {
+        const btn = document.getElementById('downloadCvBtn');
+        const stage = document.getElementById('heroActionStage');
+        const back = createStageLayer(stage, 15);
+        const B = createBtnCanvas(btn);
+        const textEl = btn.querySelector('.btn-text');
+        const iconEl = btn.querySelector('.btn-icon');
+        const N = 48, hs = new Float32Array(N), vs = new Float32Array(N), Ld = new Float32Array(N), Rd = new Float32Array(N);
+        let drops = [], inner = [], splash = [], bubbles = [], running = false, settle = 0, acc = 0, last = 0, bp = null;
+        const S = { prog: 0, cloud: 0 };
+
+        const colX = i => i * (B.w / (N - 1));
+        const level = () => B.h - S.prog * (B.h + 4);
+        const surf = (i, t) => level() + hs[i] + Math.sin(colX(i) * 0.05 - t * 3.4) * 1.6 * (S.prog > 0 ? 1 : 0);
+
+        function stepWater() {
+          for (let i = 0; i < N; i++) {
+            vs[i] += -0.032 * hs[i] - 0.034 * vs[i];
+            hs[i] += vs[i];
+            hs[i] = Math.max(-10, Math.min(10, hs[i]));
+          }
+          for (let p = 0; p < 2; p++) {
+            for (let i = 0; i < N; i++) {
+              if (i > 0) { Ld[i] = 0.22 * (hs[i] - hs[i - 1]); vs[i - 1] += Ld[i]; }
+              if (i < N - 1) { Rd[i] = 0.22 * (hs[i] - hs[i + 1]); vs[i + 1] += Rd[i]; }
+            }
+            for (let i = 0; i < N; i++) {
+              if (i > 0) hs[i - 1] += Ld[i];
+              if (i < N - 1) hs[i + 1] += Rd[i];
+            }
+          }
+        }
+
+        function drawCloud(c, x, y, a, t) {
+          c.save();
+          c.translate(x, y + Math.sin(t * 2) * 2);
+          c.scale(0.75 + 0.25 * a, 0.75 + 0.25 * a);
+          c.globalAlpha = a;
+          const g = c.createLinearGradient(0, -24, 0, 18);
+          g.addColorStop(0, '#eef6ff');
+          g.addColorStop(1, '#7fb2ff');
+          c.fillStyle = g;
+          c.beginPath();
+          [[-24, 5, 13], [-8, -5, 18], [13, -2, 16], [27, 6, 11], [2, 8, 16]].forEach(([cx, cy, r]) => {
+            c.moveTo(cx + r, cy);
+            c.arc(cx, cy, r, 0, 7);
+          });
+          c.fill();
+          c.restore();
+        }
+
+        function tickLiquid(now) {
+          if (!running && settle <= 0) return;
+          const t = now / 1000, dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+          last = now;
+          stepWater();
+
+          if (running && S.prog < 0.97 && S.cloud > 0.45) {
+            acc += dt * 26;
+            while (acc >= 1) {
+              acc--;
+              drops.push({ x: bp.x + rand(-28, 28), y: bp.t - 34, vy: rand(1.1, 2.2) });
+            }
+          }
+
+          back.clear();
+          const c = back.ctx;
+          for (let i = drops.length - 1; i >= 0; i--) {
+            const d = drops[i];
+            d.vy += 0.34;
+            d.y += d.vy;
+            if (d.y >= bp.t) {
+              inner.push({ x: d.x - bp.l, y: 0, vy: d.vy });
+              drops.splice(i, 1);
+              continue;
+            }
+            c.fillStyle = 'rgba(125,220,255,0.92)';
+            c.beginPath();
+            c.arc(d.x, d.y, 2.3, 0, 7);
+            c.fill();
+          }
+          if (S.cloud > 0) drawCloud(c, bp.x, bp.t - 48, S.cloud, t);
+
+          const b = B.ctx, w = B.w, h = B.h;
+          B.clear();
+          for (let i = inner.length - 1; i >= 0; i--) {
+            const d = inner[i];
+            d.vy += 0.34;
+            d.y += d.vy;
+            const ci = Math.max(0, Math.min(N - 1, Math.round(d.x / (w / (N - 1)))));
+            if (d.y >= surf(ci, t)) {
+              vs[ci] += rand(2.8, 4.8);
+              for (let k = 0; k < 2; k++) {
+                splash.push({ x: d.x, y: surf(ci, t), vx: rand(-1.3, 1.3), vy: rand(-2.7, -1.2), l: 1 });
+              }
+              inner.splice(i, 1);
+              continue;
+            }
+            b.fillStyle = 'rgba(165,235,255,0.96)';
+            b.beginPath();
+            b.arc(d.x, d.y, 1.9, 0, 7);
+            b.fill();
+          }
+
+          if (S.prog > 0) {
+            const g = b.createLinearGradient(0, level() - 8, 0, h);
+            g.addColorStop(0, 'rgba(65, 215, 255, 0.92)');
+            g.addColorStop(0.5, 'rgba(0, 145, 245, 0.88)');
+            g.addColorStop(1, 'rgba(12, 72, 210, 0.94)');
+            b.beginPath();
+            b.moveTo(0, h);
+            for (let i = 0; i < N; i++) b.lineTo(colX(i), surf(i, t));
+            b.lineTo(w, h);
+            b.closePath();
+            b.fillStyle = g;
+            b.fill();
+
+            b.beginPath();
+            for (let i = 0; i < N; i++) {
+              const y = surf(i, t);
+              i ? b.lineTo(colX(i), y) : b.moveTo(0, y);
+            }
+            b.strokeStyle = 'rgba(235, 252, 255, 0.9)';
+            b.lineWidth = 1.5;
+            b.stroke();
+
+            if (S.prog > 0.08 && Math.random() < 0.28) {
+              bubbles.push({ x: rand(6, w - 6), y: h + 2, r: rand(0.9, 2.2), sp: rand(0.35, 0.8) });
+            }
+            for (let i = bubbles.length - 1; i >= 0; i--) {
+              const q = bubbles[i];
+              q.y -= q.sp;
+              const ci = Math.max(0, Math.min(N - 1, Math.round(q.x / (w / (N - 1)))));
+              if (q.y < surf(ci, t) + 2) { bubbles.splice(i, 1); continue; }
+              b.strokeStyle = 'rgba(235,252,255,0.68)';
+              b.lineWidth = 0.85;
+              b.beginPath();
+              b.arc(q.x, q.y, q.r, 0, 7);
+              b.stroke();
+            }
+          }
+
+          for (let i = splash.length - 1; i >= 0; i--) {
+            const s = splash[i];
+            s.vy += 0.16; s.x += s.vx; s.y += s.vy; s.l -= 0.045;
+            if (s.l <= 0) { splash.splice(i, 1); continue; }
+            b.fillStyle = `rgba(210,248,255,${s.l})`;
+            b.beginPath();
+            b.arc(s.x, s.y, 1.4, 0, 7);
+            b.fill();
+          }
+
+          if (!running) {
+            settle--;
+            if (settle <= 0) { back.clear(); last = 0; return; }
+          }
+          requestAnimationFrame(tickLiquid);
+        }
+
+        btn.addEventListener('click', () => {
+          if (btn.classList.contains('animating')) return;
+          btn.classList.add('animating');
+          bp = relPos(btn, stage);
+          hs.fill(0); vs.fill(0); drops = []; inner = []; splash = []; bubbles = []; acc = 0; last = 0;
+          Object.assign(S, { prog: 0, cloud: 0 });
+          running = true;
+          requestAnimationFrame(tickLiquid);
+          textEl.textContent = 'FILLING…';
+          const bob = gsap.to(iconEl, { y: 3, duration: 0.25, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+          playTone(320, 0.25, 'sine', 0.06);
+
+          gsap.timeline({
+            onUpdate: () => { if (S.prog > 0) textEl.textContent = Math.round(S.prog * 100) + '%'; },
+            onComplete: () => {
+              running = false; settle = 160; bob.kill();
+              gsap.set(iconEl, { y: 0 });
+              iconEl.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.6" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>';
+              textEl.textContent = 'DOWNLOADED ✓';
+              btn.classList.remove('animating');
+              gsap.fromTo(iconEl, { scale: 0.3 }, { scale: 1, duration: 0.65, ease: 'elastic.out(1, 0.4)' });
+              spawnChip(stage, btn, 'Afia_Tasnim_Ria_CV.pdf · Ready');
+              openToast('Afia_Tasnim_Ria_CV.pdf downloaded!');
+              playTone(880, 0.15, 'sine', 0.07);
+              setTimeout(() => playTone(1320, 0.22, 'sine', 0.06), 100);
+            }
+          })
+            .to(S, { cloud: 1, duration: 0.42, ease: 'back.out(1.6)' })
+            .to(S, { prog: 1, duration: 2.35, ease: 'power1.inOut' }, '+=0.12')
+            .to(S, { cloud: 0, duration: 0.35, ease: 'power2.in' }, '-=0.25');
+        });
+      })();
+
+      // 3C. HERO "GET IN TOUCH" — FAN-OUT SHARE MENU ANIMATION WITH ENERGY BEAMS
+      (() => {
+        const wrap = document.getElementById('contactShareWrap');
+        const btn = document.getElementById('shareContactBtn');
+        const stage = document.getElementById('heroActionStage');
+        const back = createStageLayer(stage, 18);
+        const opts = [...wrap.querySelectorAll('.share-opt')];
+        const textEl = btn.querySelector('.btn-text');
+        const iconEl = btn.querySelector('.btn-icon');
+        let open = false, raf = 0;
+
+        const targets = [
+          { x: -64, y: -56 },
+          { x: 0,   y: -70 },
+          { x: 64,  y: -56 }
+        ];
+
+        function drawLinks(now) {
+          if (!open) { back.clear(); raf = 0; return; }
+          back.clear();
+          const c = back.ctx, t = now / 1000, bp = relPos(btn, stage);
+          opts.forEach((o, i) => {
+            const p = relPos(o, stage), d = Math.hypot(p.x - bp.x, p.y - bp.y);
+            if (d < 6) return;
+            c.save();
+            c.strokeStyle = 'rgba(255, 255, 255, 0.36)';
+            c.lineWidth = 1.5;
+            c.setLineDash([4, 4]);
+            c.lineDashOffset = -t * 28;
+            c.beginPath();
+            c.moveTo(bp.x, bp.y);
+            c.lineTo(p.x, p.y);
+            c.stroke();
+            c.setLineDash([]);
+
+            const u = (t * 0.95 + i * 0.33) % 1;
+            c.fillStyle = 'rgba(255, 255, 255, 0.95)';
+            c.beginPath();
+            c.arc(bp.x + (p.x - bp.x) * u, bp.y + (p.y - bp.y) * u, 2.5, 0, 7);
+            c.fill();
+            c.restore();
+          });
+          raf = requestAnimationFrame(drawLinks);
+        }
+
+        function setShareOpen(next) {
+          if (open === next) return;
+          open = next;
+          btn.setAttribute('aria-expanded', String(open));
+          textEl.textContent = open ? 'CHOOSE CHANNEL' : 'GET IN TOUCH';
+          gsap.fromTo(btn, { scale: 0.94 }, { scale: 1, duration: 0.45, ease: 'elastic.out(1, 0.45)' });
+
+          if (open) {
+            playTone(620, 0.14, 'sine', 0.06);
+            if (!raf) raf = requestAnimationFrame(drawLinks);
+            opts.forEach((o, i) => {
+              o.style.pointerEvents = 'auto';
+              gsap.killTweensOf(o);
+              gsap.fromTo(o,
+                { x: 0, y: 0, scale: 0.25, opacity: 0 },
+                { x: targets[i].x, y: targets[i].y, scale: 1, opacity: 1, duration: 0.58, delay: i * 0.055, ease: 'elastic.out(1, 0.52)' }
+              );
+            });
+          } else {
+            playTone(420, 0.12, 'sine', 0.05);
+            opts.forEach((o, i) => {
+              o.style.pointerEvents = 'none';
+              gsap.killTweensOf(o);
+              gsap.to(o, {
+                x: 0, y: 0, scale: 0.25, opacity: 0,
+                duration: 0.24, delay: (2 - i) * 0.03, ease: 'power2.in',
+                onComplete: () => { if (!open && i === 0) back.clear(); }
+              });
+            });
+          }
+        }
+
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setShareOpen(!open);
+        });
+
+        opts.forEach(o => {
+          o.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const act = o.dataset.action;
+            playTone(980, 0.14, 'sine', 0.07);
+            setShareOpen(false);
+            if (act === 'form') {
+              document.getElementById('contact').scrollIntoView({ behavior: 'smooth' });
+              openToast('Scrolled to Contact Message Form');
+            } else if (act === 'gmail') {
+              window.open('https://mail.google.com/mail/?view=cm&fs=1&to=afiatasnimria@gmail.com', '_blank', 'noopener');
+              openToast('Opening Gmail composer for afiatasnimria@gmail.com');
+            } else if (act === 'github') {
+              window.open('https://github.com', '_blank', 'noopener');
+              openToast('Opening GitHub profile');
+            }
+          });
+        });
+
+        document.addEventListener('click', (e) => {
+          if (open && !wrap.contains(e.target)) setShareOpen(false);
+        });
+      })();
+
+      // 3D. PROJECTS "RESET DECK" — TIME REWIND + VHS SCRAMBLE
+      (() => {
+        const btn = document.getElementById('rewindDeckBtn');
+        const textEl = btn.querySelector('.btn-text');
+        const iconEl = btn.querySelector('.btn-icon');
+        const vhs = btn.querySelector('.vhs-lines');
+        let chars = splitChars(textEl, 'RESET DECK');
+        const GL = '◀▶<>/\\#%&@*+=?';
+
+        btn.addEventListener('click', () => {
+          if (btn.classList.contains('animating')) return;
+          btn.classList.add('animating', 'rewinding');
+          playTone(520, 0.35, 'sawtooth', 0.03);
+
+          chars.forEach((ch, i) => {
+            const fin = ch.textContent;
+            const iv = setInterval(() => { ch.textContent = GL[Math.floor(Math.random() * GL.length)]; }, 45);
+            setTimeout(() => { clearInterval(iv); ch.textContent = fin; }, 450 + i * 35);
+          });
+
+          gsap.timeline({
+            onComplete: () => {
+              btn.classList.remove('animating', 'rewinding');
+              window.selectProject(1);
+              openToast('Project deck rewound to initial showcase.');
+            }
+          })
+            .to(vhs, { opacity: 1, duration: 0.12 })
+            .to(iconEl, { rotation: -720, duration: 0.85, ease: 'power2.inOut' }, 0)
+            .to(btn, { x: -2.5, duration: 0.04, repeat: 11, yoyo: true, ease: 'none' }, 0.1)
+            .set(btn, { x: 0 })
+            .to(vhs, { opacity: 0, duration: 0.18 })
+            .call(() => playTone(1046, 0.2, 'sine', 0.06));
+        });
+      })();
+
+      // 3E. SKILLS "ENDORSE STACK" — LOVE WAVE EXPANDING HEART RIPPLES
+      (() => {
+        const btn = document.getElementById('endorseBtn');
+        const stage = document.getElementById('endorseStage');
+        const textEl = btn.querySelector('.btn-text');
+        const iconEl = btn.querySelector('.btn-icon');
+        let liked = false;
+
+        btn.addEventListener('click', () => {
+          liked = !liked;
+          btn.classList.toggle('liked', liked);
+          btn.setAttribute('aria-pressed', String(liked));
+          textEl.textContent = liked ? 'ENDORSED ♥' : 'ENDORSE STACK';
+          gsap.fromTo(iconEl, { scale: liked ? 0.3 : 1.3 }, { scale: 1, duration: 0.75, ease: 'elastic.out(1, 0.35)' });
+          gsap.fromTo(btn, { scale: 0.93 }, { scale: 1, duration: 0.55, ease: 'elastic.out(1, 0.4)' });
+
+          if (liked) {
+            spawnChip(stage, btn, '♥ Stack Endorsed!');
+            [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => playTone(f, 0.16, 'sine', 0.06), i * 65));
+          } else {
+            playTone(330, 0.18, 'sine', 0.05);
+          }
+        });
+      })();
+
+      // 3E-2. CONTACT "COPY EMAIL" — DUPLICATION SCAN BEAM + GHOST CLONE
+      (() => {
+        const btn = document.getElementById('copyEmailBtn');
+        const stage = document.getElementById('contactActionStage');
+        if (!btn || !stage) return;
+        const beam = btn.querySelector('.scan-beam');
+        const textEl = btn.querySelector('.btn-text');
+
+        btn.addEventListener('click', () => {
+          if (btn.classList.contains('animating')) return;
+          btn.classList.add('animating');
+
+          const tempInput = document.createElement('input');
+          tempInput.value = 'afiatasnimria@gmail.com';
+          document.body.appendChild(tempInput);
+          tempInput.select();
+          try { document.execCommand('copy'); } catch (_) {}
+          document.body.removeChild(tempInput);
+
+          playTone(840, 0.12, 'sine', 0.06);
+          const p = relPos(btn, stage);
+          const ghost = document.createElement('span');
+          ghost.className = 'ghost-clone';
+          ghost.textContent = 'afiatasnimria@gmail.com';
+          ghost.style.width = p.w + 'px';
+          ghost.style.height = p.h + 'px';
+          ghost.style.left = p.l + 'px';
+          ghost.style.top = p.t + 'px';
+          stage.appendChild(ghost);
+
+          gsap.timeline({
+            onComplete: () => {
+              ghost.remove();
+              textEl.textContent = 'COPIED ✓';
+              openToast('Copied afiatasnimria@gmail.com to clipboard!');
+              setTimeout(() => {
+                textEl.textContent = 'COPY EMAIL';
+                btn.classList.remove('animating');
+              }, 2000);
+            }
+          })
+            .fromTo(beam, { x: -50 }, { x: p.w + 50, duration: 0.45, ease: 'power2.inOut' })
+            .to(ghost, { opacity: 0.9, y: -34, scale: 1.04, duration: 0.38, ease: 'back.out(1.8)' }, 0.15)
+            .to(ghost, { opacity: 0, y: -48, duration: 0.3, ease: 'power2.in' }, '+=0.25');
+        });
+      })();
+
+      // 3F. CONTACT FORM "SEND MESSAGE" — SEALED DELIVERY ENVELOPE + WAX STAMP + TRAIL LINES
+      (() => {
+        const form = document.getElementById('contactForm');
+        const stage = document.getElementById('submitEnvelopeStage');
+        const btn = document.getElementById('sealedSubmitBtn');
+        const front = createStageLayer(stage, 25);
+        const textEl = btn.querySelector('.btn-text');
+        const iconEl = btn.querySelector('.btn-icon');
+        const S = { env: 0, flap: -1, ly: -90, seal: 0, ring: 0, fx: 0, fy: 0, rot: 0, sc: 1, a: 1, trail: 0 };
+
+        function drawEnvelope() {
+          front.clear();
+          if (S.env <= 0.001) return;
+          const c = front.ctx, cx = front.w / 2 + S.fx, cy = front.h / 2 + S.fy;
+
+          if (S.trail > 0) {
+            const dx = 0.85, dy = -0.52;
+            for (let k = -2; k <= 2; k++) {
+              const ox = -dy * k * 7, oy = dx * k * 7;
+              const sx = cx - dx * 26 + ox, sy = cy - dy * 26 + oy, L = 36 + 50 * S.trail;
+              const g = c.createLinearGradient(sx, sy, sx - dx * L, sy - dy * L);
+              g.addColorStop(0, `rgba(200,225,255,${0.55 * S.a})`);
+              g.addColorStop(1, 'transparent');
+              c.strokeStyle = g;
+              c.lineWidth = 2;
+              c.beginPath();
+              c.moveTo(sx, sy);
+              c.lineTo(sx - dx * L, sy - dy * L);
+              c.stroke();
+            }
+          }
+
+          c.save();
+          c.globalAlpha = S.a;
+          c.translate(cx, cy);
+          c.rotate(S.rot);
+          const k = S.env * S.sc;
+          c.scale(k, k);
+          const W = 116, H = 68, x0 = -W / 2, y0 = -H / 2;
+
+          c.shadowColor = 'rgba(0,0,0,0.45)';
+          c.shadowBlur = 18;
+          c.shadowOffsetY = 8;
+          c.fillStyle = '#d4c3a3';
+          rrPath(c, x0, y0, W, H, 6);
+          c.fill();
+          c.shadowColor = 'transparent';
+
+          if (S.flap < 0) {
+            c.fillStyle = '#bfa97f';
+            c.beginPath();
+            c.moveTo(x0, y0);
+            c.lineTo(x0 + W, y0);
+            c.lineTo(0, y0 + 40 * S.flap);
+            c.closePath();
+            c.fill();
+          }
+
+          c.save();
+          c.beginPath();
+          c.rect(-W, -200, W * 2, 200 + y0 + H - 2);
+          c.clip();
+          const lx = -44, ly = S.ly;
+          c.fillStyle = '#fbfdff';
+          rrPath(c, lx, ly, 88, 56, 3);
+          c.fill();
+          c.fillStyle = '#4f8cff';
+          c.fillRect(lx + 8, ly + 8, 38, 3.5);
+          c.fillStyle = '#c3cbe0';
+          [16, 23, 30].forEach((yy, j) => c.fillRect(lx + 8, ly + yy, 70 - (j % 2) * 14, 2));
+          c.restore();
+
+          c.fillStyle = '#efe5d1';
+          c.beginPath();
+          c.moveTo(x0, y0 + 4);
+          c.lineTo(0, y0 + H * 0.56);
+          c.lineTo(x0 + W, y0 + 4);
+          c.lineTo(x0 + W, y0 + H);
+          c.lineTo(x0, y0 + H);
+          c.closePath();
+          c.fill();
+
+          if (S.flap >= 0) {
+            c.fillStyle = '#e6d7b9';
+            c.beginPath();
+            c.moveTo(x0, y0);
+            c.lineTo(x0 + W, y0);
+            c.lineTo(0, y0 + 44 * S.flap);
+            c.closePath();
+            c.fill();
+          }
+
+          if (S.seal > 0) {
+            const sk = 1 + (1 - S.seal) * 1.4;
+            c.save();
+            c.translate(0, y0 + 40);
+            c.scale(sk, sk);
+            c.fillStyle = '#c81e4a';
+            c.beginPath();
+            c.arc(0, 0, 10, 0, 7);
+            c.fill();
+            c.fillStyle = '#f43f5e';
+            c.beginPath();
+            c.arc(0, 0, 7, 0, 7);
+            c.fill();
+            c.restore();
+          }
+
+          if (S.ring > 0 && S.ring < 1) {
+            c.strokeStyle = `rgba(255, 90, 130, ${1 - S.ring})`;
+            c.lineWidth = 2;
+            c.beginPath();
+            c.arc(0, y0 + 40, 12 + S.ring * 36, 0, 7);
+            c.stroke();
+          }
+          c.restore();
+        }
+
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (btn.classList.contains('animating')) return;
+          btn.classList.add('animating');
+          Object.assign(S, { env: 0, flap: -1, ly: -80, seal: 0, ring: 0, fx: 0, fy: 0, rot: 0, sc: 1, a: 1, trail: 0 });
+
+          gsap.timeline({
+            onUpdate: drawEnvelope,
+            onComplete: () => {
+              S.env = 0;
+              drawEnvelope();
+              iconEl.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.6"><polyline points="20 6 9 17 4 12"/></svg>';
+              textEl.textContent = 'SUBMITTED ✓';
+              gsap.fromTo(btn, { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.55, ease: 'back.out(2)' });
+              openToast('Message sealed and dispatched to Afia Tasnim Ria!');
+              playTone(880, 0.16, 'sine', 0.07);
+
+              setTimeout(() => {
+                form.reset();
+                btn.classList.remove('animating');
+                iconEl.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>';
+                textEl.textContent = 'SEND MESSAGE';
+              }, 2600);
+            }
+          })
+            .to(btn, { opacity: 0, scale: 0.85, duration: 0.22, ease: 'power2.in' })
+            .to(S, { env: 1, duration: 0.4, ease: 'back.out(1.6)' })
+            .call(() => playNoise(0.2, 0.04))
+            .to(S, { ly: -26, duration: 0.55, ease: 'power2.out' })
+            .to(S, { flap: 1, duration: 0.35, ease: 'power2.inOut' })
+            .to(S, { seal: 1, duration: 0.22, ease: 'power3.in' })
+            .call(() => playTone(140, 0.16, 'square', 0.06))
+            .to(S, { ring: 1, duration: 0.4 })
+            .to(S, { trail: 1, duration: 0.25 }, '<')
+            .to(S, { fx: 220, fy: -110, rot: -0.45, sc: 0.25, a: 0, duration: 0.55, ease: 'power3.in' });
+        });
+      })();
+
+      /* =========================================================================
+         4. UNIFIED 60FPS ANIMATION LOOP (LAMP SPRING + FRESNEL SPOTLIGHT)
+         ========================================================================= */
+      let lastFrame = performance.now();
+      function masterLoop(now) {
+        const dt = Math.min((now - lastFrame) / 1000, 0.04);
+        lastFrame = now;
+
+        const k = cordState.isDragging ? 380 : 260;
+        const d = cordState.isDragging ? 24 : 15;
+        const ay = -k * (cordState.y - cordState.targetY) - d * cordState.vy;
+        cordState.vy += ay * dt;
+        cordState.y += cordState.vy * dt;
+        const swayX = Math.sin(cordState.vy * 0.004) * 1.4;
+        cordLine.setAttribute('x2', (242 + swayX).toFixed(2));
+        cordLine.setAttribute('y2', (cordState.y - 8).toFixed(2));
+        cordHandle.setAttribute('transform', `translate(${(242 + swayX).toFixed(2)}, ${cordState.y.toFixed(2)})`);
+
+        const idleBreath = isNavHovered ? 0 : Math.sin(now * 0.0014) * 0.45;
+        navSpring.vx = (navSpring.vx + (navSpring.targetX - navSpring.x) * navSpring.stiffness) * navSpring.damping;
+        navSpring.x += navSpring.vx;
+        navSpring.vw = (navSpring.vw + (navSpring.targetW - navSpring.w) * navSpring.stiffness) * navSpring.damping;
+        navSpring.w += navSpring.vw;
+        navSpring.vAngle = (navSpring.vAngle + ((navSpring.targetAngle + idleBreath) - navSpring.angle) * navSpring.stiffness) * navSpring.damping;
+        navSpring.angle += navSpring.vAngle;
+
+        root.style.setProperty('--beam-angle', `${navSpring.angle.toFixed(3)}deg`);
+        pivotEl.style.transform = `rotate(${navSpring.angle.toFixed(3)}deg)`;
+
+        const spotCenter = navSpring.x + navSpring.w / 2;
+        spotPoolEl.style.transform = `translateX(${navSpring.x.toFixed(2)}px)`;
+        spotPoolEl.style.width = `${navSpring.w.toFixed(2)}px`;
+        rimTrackEl.style.transform = `translateX(${(spotCenter - 80).toFixed(2)}px)`;
+        surfaceWashEl.style.transform = `translateX(${(spotCenter - 105).toFixed(2)}px)`;
+
+        renderDust(now, navSpring.angle);
+        requestAnimationFrame(masterLoop);
+      }
+
+      /* =========================================================================
+         5. LIVE DHAKA TELEMETRY & ACADEMIC CHART/TABLE TOGGLE
+         ========================================================================= */
+      function updateDhakaTelemetry() {
+        try {
+          const now = new Date();
+          const timeStr = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Dhaka',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false
+          }).format(now);
+          const dateStr = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'Asia/Dhaka',
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric'
+          }).format(now);
+          document.getElementById('dhakaClock').textContent = `${timeStr} BST`;
+          document.getElementById('dhakaDate').textContent = `${dateStr} · Dhaka, BD`;
+        } catch (_) {}
+      }
+      updateDhakaTelemetry();
+      setInterval(updateDhakaTelemetry, 1000);
+
+      window.switchAcademicView = (mode) => {
+        const chartView = document.getElementById('academicChartView');
+        const tableView = document.getElementById('academicTableView');
+        const btnChart = document.getElementById('btnTrendChart');
+        const btnTable = document.getElementById('btnTrendTable');
+        if (mode === 'chart') {
+          chartView.classList.remove('hidden');
+          tableView.classList.add('hidden');
+          btnChart.className = 'px-3.5 py-1 rounded-full accent-badge font-mono-code text-[10px] font-bold transition';
+          btnTable.className = 'px-3.5 py-1 rounded-full font-mono-code text-[10px] text-zinc-300 hover:text-white transition';
+        } else {
+          chartView.classList.add('hidden');
+          tableView.classList.remove('hidden');
+          btnTable.className = 'px-3.5 py-1 rounded-full accent-badge font-mono-code text-[10px] font-bold transition';
+          btnChart.className = 'px-3.5 py-1 rounded-full font-mono-code text-[10px] text-zinc-300 hover:text-white transition';
+        }
+      };
+
+      /* =========================================================================
+         6. RESEARCH WORKS DATA & FILTERING + "READ ABSTRACT" MODAL
+         ========================================================================= */
+      const researchWorks = [
+        {
+          num: '01', group: 'HEALTHCARE', domain: 'DEEP LEARNING / MEDICAL IMAGE ANALYSIS',
+          title: 'Leukemia Cell Classification',
+          desc: 'Research on classifying leukemia cells using deep learning models to support automated hematology image analysis.',
+          highlights: [
+            'Convolutional & attention-based feature extraction on peripheral blood smear imagery',
+            'High-sensitivity classification distinguishing blast cells from healthy leukocytes',
+            'Designed with Grad-CAM visual saliency to assist clinical hematology triage'
+          ],
+          tags: ['CLASSIFICATION', 'COMPUTER VISION', 'HEALTHCARE AI']
+        },
+        {
+          num: '02', group: 'HEALTHCARE', domain: 'DEEP LEARNING / MULTIMODAL INTEGRATION',
+          title: 'Pan-Cancer Survival Rate Prediction',
+          desc: 'Research on predicting pan-cancer survival rates using deep learning with multimodal data integration.',
+          highlights: [
+            'Fuses clinical patient records with genomic and histopathological representations',
+            'Cross-cancer representation learning for robust survival risk stratification',
+            'Evaluated with concordance index (C-index) across multiple cancer cohorts'
+          ],
+          tags: ['SURVIVAL PREDICTION', 'MULTIMODAL LEARNING', 'ONCOLOGY AI']
+        },
+        {
+          num: '03', group: 'SYSTEMS', domain: 'RESEARCH PAPER / GREEN COMPUTING',
+          title: 'Carbon-Aware Precision Scheduling for LLM Inference',
+          desc: 'Investigating dynamic precision scheduling techniques to reduce carbon footprint during large language model inference workloads.',
+          highlights: [
+            'Dynamically adapts quantization bit-width (FP16/INT8/INT4) to real-time grid carbon intensity',
+            'Preserves output quality under strict latency SLOs while cutting operational emissions',
+            'Benchmarked across bursty and steady-state LLM serving traces'
+          ],
+          tags: ['GREEN AI', 'LLM INFERENCE', 'CARBON SCHEDULING']
+        },
+        {
+          num: '04', group: 'SYSTEMS', domain: 'RESEARCH PAPER / COMPUTER SECURITY',
+          title: 'Forensic Artifact Survival in Containerized Environments',
+          desc: 'Evaluating volatile and persistent digital forensic artifacts across ephemeral container lifecycles and cloud runtime layers (Docker, Kubernetes, AWS Lambda).',
+          highlights: [
+            'Analyzes overlay filesystem layers, container logs, and runtime memory snapshots across Docker & Kubernetes',
+            'Measures artifact persistence across serverless AWS Lambda invocations and container teardown events',
+            'Establishes forensic acquisition guidelines for cloud-native incident response'
+          ],
+          tags: ['DIGITAL FORENSICS', 'DOCKER & KUBERNETES', 'AWS LAMBDA']
+        },
+        {
+          num: '05', group: 'HEALTHCARE', domain: 'RESEARCH PAPER / DATA MINING',
+          title: 'GDM Biomarkers Study',
+          desc: 'Data mining and predictive feature discovery on clinical biomarkers associated with Gestational Diabetes Mellitus (GDM) using NHANES 2007–2018 and LightGBM.',
+          highlights: [
+            'Multi-cycle NHANES (2007–2018) cohort harmonization and maternal metabolic biomarker discovery',
+            'Gradient-boosted LightGBM modeling with SHAP feature attribution for early GDM risk screening',
+            'Calibrated probability thresholds for preventative prenatal care support'
+          ],
+          tags: ['NHANES 2007-2018', 'LIGHTGBM', 'BIOMARKERS'],
+          fullSpan: true
+        }
+      ];
+
+      function renderResearch(filter = 'ALL') {
+        const grid = document.getElementById('researchGrid');
+        const filtered = filter === 'ALL' ? researchWorks : researchWorks.filter(r => r.group === filter);
+        grid.innerHTML = filtered.map(r => `
+          <div class="glass-panel p-8 flex flex-col justify-between ${r.fullSpan && filter === 'ALL' ? 'md:col-span-2' : ''}">
+            <div class="relative z-10">
+              <div class="flex items-center justify-between gap-3 mb-5">
+                <div class="flex items-center gap-3">
+                  <span class="w-8 h-8 rounded-full accent-badge font-mono-code text-xs font-bold grid place-items-center">${r.num}</span>
+                  <span class="font-mono-code text-[10px] font-semibold tracking-wider accent-text uppercase">${r.domain}</span>
+                </div>
+                <button onclick="openResearchModal('${r.num}')" class="px-3.5 py-1.5 rounded-full glass-subtile hover:border-white/35 font-mono-code text-[10px] font-semibold text-zinc-100 transition">
+                  READ ABSTRACT ↗
+                </button>
+              </div>
+              <h3 class="text-2xl font-bold text-white mb-3">${r.title}</h3>
+              <p class="text-sm text-zinc-300/85 leading-relaxed mb-6">${r.desc}</p>
+            </div>
+            <div class="relative z-10 flex flex-wrap gap-2">
+              ${r.tags.map(t => `<span class="px-3 py-1 rounded-full glass-subtile font-mono-code text-[10px] text-zinc-200">${t}</span>`).join('')}
+            </div>
+          </div>
+        `).join('');
+        attachCardSheen();
+      }
+
+      window.filterResearch = (group) => {
+        document.querySelectorAll('.res-filter-btn').forEach(btn => {
+          btn.className = btn.dataset.rf === group
+            ? 'res-filter-btn px-3.5 py-1.5 rounded-full accent-badge font-mono-code text-[10px] font-bold transition'
+            : 'res-filter-btn px-3.5 py-1.5 rounded-full glass-subtile font-mono-code text-[10px] text-zinc-300 hover:text-white transition';
+        });
+        renderResearch(group);
+      };
+
+      window.openResearchModal = (num) => {
+        const r = researchWorks.find(item => item.num === num);
+        if (!r) return;
+        openModal(`${r.num} · ${r.domain}`, r.title, r.desc, r.highlights, r.tags);
+      };
+
+      /* =========================================================================
+         7. ALL 8 FEATURED PROJECTS IN 3D FANNED CAROUSEL (WITH DRAG/SWIPE)
+         ========================================================================= */
+      const projectsData = [
+        {
+          num: '01', cat: 'JAVA', title: 'Multilevel Puzzle Solving Game',
+          desc: 'Award-winning desktop puzzle game (6th Runner-Up at UIU CSE Project Show) featuring progressive difficulty levels, persistent player scores, and custom JavaFX animations.',
+          highlights: [
+            '6th Runners-up at UIU Advanced OOP CSE Project Show (Spring 2025)',
+            'MySQL database integration for player profiles and persistent high-score leaderboards',
+            'Smooth JavaFX state transitions and custom puzzle mechanics'
+          ],
+          tags: ['Java', 'JavaFX', 'MySQL', '6th Runner-Up'],
+          screenTitle: 'PuzzleEngine.java',
+          screenLines: ['> Stage 04: Logic Grid Unlocked', '> Award: 6th Runner-Up · UIU Project Show', '> DB Sync: MySQL Leaderboard OK']
+        },
+        {
+          num: '02', cat: 'UI/UX', title: 'PatientCare System',
+          desc: 'Comprehensive healthcare UX prototype in Figma unifying scattered clinical records, appointments, prescriptions, and live SOS & ambulance tracking.',
+          highlights: [
+            'Unified patient timeline consolidating lab reports, prescriptions, and doctor slots',
+            'One-tap SOS & live ambulance dispatch tracking dashboard with ETA telemetry',
+            'High-contrast accessible healthcare UI system crafted in Figma'
+          ],
+          tags: ['Figma', 'Healthcare UX', 'SOS & Ambulance'],
+          screenTitle: 'PatientCare_Prototype.fig',
+          screenLines: ['> Dr. A. Rahman — General Physician [AVAILABLE]', '> SOS Emergency Dispatch · Live GPS Active', '> Ambulance · 2.4 KM · ETA 08 MIN']
+        },
+        {
+          num: '03', cat: 'PHP', title: 'TournyMate',
+          desc: 'End-to-end tournament DBMS and management platform featuring automated bracket seeding, team registration, and live match scheduling.',
+          highlights: [
+            'Relational MySQL tournament DBMS with automated knockout & group seeding',
+            'Organizer portal for match scoring, venue slots, and team verification',
+            'Responsive Bootstrap & PHP web interface'
+          ],
+          tags: ['PHP', 'MySQL', 'Bootstrap', 'DBMS'],
+          screenTitle: 'tournymate/brackets.php',
+          screenLines: ['> Active Tournament: UIU CSE Cup', '> 16 Teams Seeded · Quarterfinals Live', '> DBMS Relational Sync: OK']
+        },
+        {
+          num: '04', cat: 'PYTHON', title: 'Voice-Controlled Assistant',
+          desc: 'Hands-free Python voice assistant supporting natural speech commands, automated desktop workflows, and spoken responses.',
+          highlights: [
+            'Real-time speech-to-text recognition via Google Speech API',
+            'Automates application launching, web queries, and system reminders',
+            'Low-latency offline text-to-speech synthesis using pyttsx3'
+          ],
+          tags: ['Python', 'Google Speech API', 'pyttsx3'],
+          screenTitle: 'assistant_core.py',
+          screenLines: ['> Listening for wake phrase...', '> Command: "Open research workspace"', '> pyttsx3 Engine: Ready (165ms)']
+        },
+        {
+          num: '05', cat: 'ARDUINO', title: 'Automated Fish Pond',
+          desc: 'Smart IoT aquaculture monitoring prototype measuring water temperature, pH, and dissolved oxygen with automated aeration.',
+          highlights: [
+            'Real-time Arduino sensor telemetry for water temperature and pH balance',
+            'Automated relay control for oxygen aerators and scheduled feeding',
+            'Threshold alerts designed to prevent aquaculture stock loss'
+          ],
+          tags: ['Arduino', 'C', 'IoT Sensors'],
+          screenTitle: 'pond_telemetry.ino',
+          screenLines: ['> Water Temp: 26.4°C | pH Level: 7.2', '> Dissolved O2: Optimal (6.8 mg/L)', '> Auto-Feeder & Aerator: ACTIVE']
+        },
+        {
+          num: '06', cat: 'WEB LAB', title: 'Yoga Center Management',
+          desc: 'Full-featured studio scheduling, instructor roster, and membership booking web application.',
+          highlights: [
+            'Interactive weekly class timetable with real-time capacity tracking',
+            'Backend PHP & session management for member bookings and instructor schedules',
+            'Clean, calming interface built with HTML, CSS, JavaScript, and PHP'
+          ],
+          tags: ['HTML', 'CSS', 'JS', 'PHP'],
+          screenTitle: 'studio-schedule.php',
+          screenLines: ['> Morning Vinyasa Flow · 14/18 Spots', '> Instructor: Wellness Studio Team', '> Membership Pass: Verified']
+        },
+        {
+          num: '07', cat: 'REACT', title: 'ScholarshipHunt',
+          desc: 'Curated academic scholarship discovery platform with deadline tracking, eligibility filters, and saved opportunities.',
+          highlights: [
+            'Multi-facet filtering by degree level, country, and funding coverage',
+            'Deadline countdown badges and bookmarking for graduate applicants',
+            'Component-driven React state architecture'
+          ],
+          tags: ['React', 'JS', 'CSS'],
+          screenTitle: 'ScholarshipHunt.jsx',
+          screenLines: ['> Filter: MSc / PhD Computer Science', '> 24 Fully-Funded Matches Found', '> Deadline Alert: 14 Days Remaining']
+        },
+        {
+          num: '08', cat: 'JAVASCRIPT', title: 'Mini Games Collection',
+          desc: 'Suite of 8 browser arcade and logic games engineered in Vanilla JS with smooth 60fps loops and persistent high scores.',
+          highlights: [
+            '8 playable browser games built from scratch in Vanilla JavaScript',
+            '60fps requestAnimationFrame game loops with collision physics',
+            'Persistent LocalStorage high-score tracking'
+          ],
+          tags: ['Vanilla JS', 'HTML5', 'CSS3', '8 Games'],
+          screenTitle: 'arcade-hub.js',
+          screenLines: ['> Suite Loaded: 08 Browser Games Ready', '> Frame Rate: 60 FPS Locked', '> High Scores Saved to LocalStorage']
+        }
+      ];
+
+      let activeProjIdx = 1;
+      let isDeckAuto = true;
+      const deckEl = document.getElementById('projectDeck');
+      const pillsEl = document.getElementById('projectPills');
+
+      function initProjects() {
+        deckEl.innerHTML = projectsData.map((p, idx) => `
+          <div class="project-card p-6 sm:p-8" data-pidx="${idx}" onclick="selectProject(${idx})">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+              <div class="md:col-span-5">
+                <div class="font-mono-code text-[10px] font-bold accent-text mb-2">${p.num} // ${p.cat}</div>
+                <h3 class="text-2xl font-bold text-white leading-tight mb-3">${p.title}</h3>
+                <p class="text-xs text-zinc-300/85 leading-relaxed mb-4">${p.desc}</p>
+                <div class="flex flex-wrap gap-1.5 mb-5">
+                  ${p.tags.map(t => `<span class="px-2.5 py-0.5 rounded-full glass-subtile font-mono-code text-[10px] text-zinc-200">${t}</span>`).join('')}
+                </div>
+                <button type="button" onclick="event.stopPropagation(); openProjectModal(${idx})" class="px-4 py-2 rounded-full accent-badge font-mono-code text-[10px] font-bold hover:brightness-110 transition inline-flex items-center gap-1.5">
+                  <span>EXPLORE CASE STUDY</span>
+                  <span>→</span>
+                </button>
+              </div>
+              <div class="md:col-span-7 glass-subtile rounded-2xl p-4" onclick="event.stopPropagation()">
+                <div class="flex items-center justify-between mb-4 pb-2 border-b border-white/10">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                  </div>
+                  <span class="font-mono-code text-[10px] text-zinc-400">${p.screenTitle}</span>
+                </div>
+                <div class="space-y-2.5 font-mono-code text-[11px]">
+                  ${p.screenLines.map((line, li) => `
+                    <div class="p-2.5 rounded-xl ${li === 0 ? 'bg-white/10 text-white' : 'bg-black/25 text-zinc-300'} border border-white/10">
+                      ${line}
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+        pillsEl.innerHTML = projectsData.map((p, idx) => `
+          <button onclick="selectProject(${idx})" class="proj-pill px-3.5 py-1.5 rounded-full font-mono-code text-[10px] transition" data-pill="${idx}">
+            ${p.num} · ${p.title.split(' ')[0]}
+          </button>
+        `).join('');
+
+        // Touch & Mouse Drag/Swipe support on 3D Carousel
+        let startX = 0, dragging = false;
+        deckEl.addEventListener('pointerdown', (e) => { startX = e.clientX; dragging = true; });
+        deckEl.addEventListener('pointerup', (e) => {
+          if (!dragging) return;
+          dragging = false;
+          const dx = e.clientX - startX;
+          if (dx > 45) window.prevProject();
+          else if (dx < -45) window.nextProject();
+        });
+
+        renderProjects();
+      }
+
+      function renderProjects() {
+        const total = projectsData.length;
+        const leftIdx = (activeProjIdx - 1 + total) % total;
+        const rightIdx = (activeProjIdx + 1) % total;
+
+        document.querySelectorAll('.project-card').forEach((card, idx) => {
+          card.classList.remove('pos-center', 'pos-left', 'pos-right', 'pos-hidden');
+          if (idx === activeProjIdx) card.classList.add('pos-center');
+          else if (idx === leftIdx) card.classList.add('pos-left');
+          else if (idx === rightIdx) card.classList.add('pos-right');
+          else card.classList.add('pos-hidden');
+        });
+
+        document.querySelectorAll('.proj-pill').forEach((pill, idx) => {
+          pill.className = idx === activeProjIdx
+            ? 'proj-pill px-3.5 py-1.5 rounded-full font-mono-code text-[10px] font-bold accent-badge transition'
+            : 'proj-pill px-3.5 py-1.5 rounded-full font-mono-code text-[10px] glass-subtile text-zinc-300 hover:text-white transition';
+        });
+      }
+
+      window.openProjectModal = (idx) => {
+        const p = projectsData[idx];
+        if (!p) return;
+        openModal(`${p.num} // ${p.cat}`, p.title, p.desc, p.highlights, p.tags);
+      };
+
+      window.selectProject = (idx) => { activeProjIdx = idx; renderProjects(); };
+      window.nextProject = () => { activeProjIdx = (activeProjIdx + 1) % projectsData.length; renderProjects(); };
+      window.prevProject = () => { activeProjIdx = (activeProjIdx - 1 + projectsData.length) % projectsData.length; renderProjects(); };
+      window.toggleAutoPlay = () => {
+        isDeckAuto = !isDeckAuto;
+        document.getElementById('pauseBtn').textContent = isDeckAuto ? 'PAUSE' : 'PLAY';
+      };
+
+      setInterval(() => { if (isDeckAuto) window.nextProject(); }, 5000);
+
+      /* =========================================================================
+         8. AREAS OF PRACTICE (8 DOMAINS), HOW I WORK (6 STEPS) & P01-P08
+         ========================================================================= */
+      const practiceLines = [
+        { code: '01', name: 'Programming Languages', skills: ['Java', 'Python', 'JavaScript', 'C', 'PHP'], desc: 'Core object-oriented, scripting, and systems programming languages.' },
+        { code: '02', name: 'Web Development', skills: ['HTML', 'CSS', 'JavaScript', 'PHP', 'Bootstrap'], desc: 'Semantic frontend architecture and full-stack dynamic web portals.' },
+        { code: '03', name: 'Frameworks & Libraries', skills: ['React', 'JavaFX', 'Bootstrap'], desc: 'Component-driven web UIs and desktop GUI application frameworks.' },
+        { code: '04', name: 'Databases', skills: ['MySQL', 'Data Mining'], desc: 'Relational schema design, SQL optimization, and structured dataset curation.' },
+        { code: '05', name: 'Design & Prototyping', skills: ['Figma', 'UI/UX', 'Prototyping'], desc: 'Wireframing, interactive healthcare flows, and frosted design systems.' },
+        { code: '06', name: 'IoT & Hardware', skills: ['Arduino', 'C', 'IoT Sensors'], desc: 'Microcontroller telemetry, sensor calibration, and automated actuation.' },
+        { code: '07', name: 'Tools & Platforms', skills: ['Git', 'Docker & Kubernetes', 'AWS Lambda'], desc: 'Version control, containerized runtime environments, and cloud telemetry.' },
+        { code: '08', name: 'Research & AI', skills: ['Deep Learning', 'Computer Vision', 'LightGBM', 'Python', 'Data Mining'], desc: 'Medical imaging, multimodal cancer survival prediction, and green LLM scheduling.' }
+      ];
+
+      const allSkills = ['Java', 'Python', 'JavaScript', 'C', 'PHP', 'React', 'JavaFX', 'HTML', 'CSS', 'Bootstrap', 'MySQL', 'Figma', 'UI/UX', 'Prototyping', 'Arduino', 'IoT Sensors', 'Git', 'Docker & Kubernetes', 'AWS Lambda', 'Deep Learning', 'Computer Vision', 'LightGBM', 'Data Mining'];
+
+      const workflowSteps = [
+        { step: '01', name: 'Question', desc: 'Frame the clinical, system, or user problem with clear hypotheses.' },
+        { step: '02', name: 'Collect', desc: 'Gather multi-cycle datasets, sensor telemetry, or user requirements.' },
+        { step: '03', name: 'Clean', desc: 'Harmonize features, resolve missingness, and structure relational schemas.' },
+        { step: '04', name: 'Model', desc: 'Architect deep learning, LightGBM, or full-stack software pipelines.' },
+        { step: '05', name: 'Validate', desc: 'Benchmark C-index, Grad-CAM saliency, latency SLOs, and edge cases.' },
+        { step: '06', name: 'Ship', desc: 'Deliver reproducible research artifacts and polished interactive interfaces.' }
+      ];
+
+      const cognitiveStrengths = [
+        { id: 'P01', title: 'Analytical Thinking', detail: 'Decomposing complex algorithmic and research bottlenecks into testable steps.' },
+        { id: 'P02', title: 'Research Synthesis', detail: 'Translating academic literature into reproducible experimental pipelines.' },
+        { id: 'P03', title: 'User-Centered Empathy', detail: 'Designing intuitive interfaces grounded in real patient and user needs.' },
+        { id: 'P04', title: 'Cross-Domain Adaptability', detail: 'Bridging AI research, web engineering, Java desktop apps, and IoT hardware.' },
+        { id: 'P05', title: 'Technical Mentorship', detail: 'Guided undergraduate students as an OOP Grader at UIU.' },
+        { id: 'P06', title: 'Clear Communication', detail: 'Articulating technical architectures and research findings concisely.' },
+        { id: 'P07', title: 'Collaborative Execution', detail: 'Delivering award-winning team software projects under tight deadlines.' },
+        { id: 'P08', title: 'Organizational Skills', detail: 'Balancing high academic standing (3.89 CGPA) alongside 5 research works.' }
+      ];
+
+      function initSkills() {
+        const practiceListEl = document.getElementById('practiceList');
+        const constellationEl = document.getElementById('skillConstellation');
+        const summaryEl = document.getElementById('practiceSummary');
+        const activeTagEl = document.getElementById('activePracticeTag');
+
+        practiceListEl.innerHTML = practiceLines.map((p, idx) => `
+          <button type="button" onclick="highlightPractice(${idx})" class="practice-btn w-full text-left px-4 py-2.5 rounded-xl glass-subtile hover:border-white/30 flex items-center justify-between transition" data-pr="${idx}">
+            <span class="flex items-center gap-3">
+              <span class="font-mono-code text-[10px] accent-text font-bold">${p.code}</span>
+              <span class="text-xs font-semibold text-zinc-100">${p.name}</span>
+            </span>
+            <span class="font-mono-code text-[10px] text-zinc-400">→</span>
+          </button>
+        `).join('');
+
+        constellationEl.innerHTML = allSkills.map(skill => `
+          <span class="skill-node px-4 py-2 rounded-full glass-subtile font-mono-code text-xs text-zinc-200 transition-all duration-300" data-skill="${skill}">
+            ${skill}
+          </span>
+        `).join('');
+
+        window.highlightPractice = (idx) => {
+          const item = practiceLines[idx];
+          activeTagEl.textContent = `${item.code} · ${item.name.toUpperCase()}`;
+          summaryEl.textContent = item.desc;
+
+          document.querySelectorAll('.practice-btn').forEach((btn, i) => {
+            btn.classList.toggle('accent-badge', i === idx);
+          });
+
+          document.querySelectorAll('.skill-node').forEach(node => {
+            const match = item.skills.includes(node.dataset.skill);
+            node.className = match
+              ? 'skill-node px-4 py-2 rounded-full accent-badge font-mono-code text-xs font-bold scale-105 transition-all duration-300'
+              : 'skill-node px-4 py-2 rounded-full bg-white/[0.02] border border-white/5 font-mono-code text-xs text-zinc-500 transition-all duration-300';
+          });
+        };
+
+        document.getElementById('workflowPipeline').innerHTML = workflowSteps.map(w => `
+          <div class="p-4 rounded-2xl glass-subtile hover:border-white/30 transition flex flex-col justify-between">
+            <div>
+              <div class="font-mono-code text-[10px] font-bold accent-text mb-1">STEP ${w.step}</div>
+              <div class="text-sm font-bold text-white mb-1.5">${w.name}</div>
+            </div>
+            <p class="text-[11px] text-zinc-300/80 leading-relaxed">${w.desc}</p>
+          </div>
+        `).join('');
+
+        document.getElementById('cognitiveGrid').innerHTML = cognitiveStrengths.map((c, idx) => `
+          <button type="button" onclick="selectCognitive(${idx})" class="cog-card text-left p-4 rounded-2xl glass-subtile hover:border-white/35 transition" data-cog="${idx}">
+            <div class="font-mono-code text-[10px] font-bold accent-text mb-1">${c.id}</div>
+            <div class="text-sm font-bold text-white mb-1">${c.title}</div>
+            <p class="text-xs text-zinc-300/80 leading-relaxed">${c.detail}</p>
+          </button>
+        `).join('');
+
+        window.selectCognitive = (idx) => {
+          const c = cognitiveStrengths[idx];
+          document.getElementById('activeCogBadge').textContent = `${c.id} · ${c.title.toUpperCase()}`;
+          document.querySelectorAll('.cog-card').forEach((el, i) => {
+            el.classList.toggle('accent-badge', i === idx);
+          });
+        };
+      }
+
+      /* =========================================================================
+         9. FAQ ACCORDION & FLOATING "ASK RIA AI" QUICK-CHAT ASSISTANT
+         ========================================================================= */
+      const faqItems = [
+        { q: 'What roles or collaborations are you open to?', a: 'I am open to Research Assistantships (Healthcare AI, Green Computing, Digital Forensics), Software Engineering internships, and full-stack or UI/UX product collaborations.' },
+        { q: 'What is your current academic standing?', a: 'I am pursuing my BSc in Computer Science & Engineering at United International University (UIU) with a 3.89 / 4.00 CGPA, following 5.00 GPAs in both SSC and HSC.' },
+        { q: 'What is your core technical stack?', a: 'Python (PyTorch, LightGBM, Speech API), Java & JavaFX, React, PHP, MySQL, Figma for UI/UX prototyping, Arduino/C for IoT, and Docker/Kubernetes for cloud security research.' },
+        { q: 'Can I request full preprints or code for your research?', a: 'Yes! Use the Sealed Delivery contact form or click Gmail to reach out directly for paper drafts, experimental notebooks, or dataset methodologies.' }
+      ];
+
+      function initFaq() {
+        const container = document.getElementById('faqAccordion');
+        container.innerHTML = faqItems.map((item, idx) => `
+          <div class="faq-item rounded-2xl glass-subtile px-4 py-3 cursor-pointer transition" onclick="toggleFaq(this)">
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-xs font-semibold text-white">${item.q}</span>
+              <span class="faq-plus font-mono-code text-sm accent-text transition-transform duration-300">+</span>
+            </div>
+            <div class="faq-body">
+              <p class="pt-2.5 text-xs text-zinc-300/85 leading-relaxed">${item.a}</p>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      window.toggleFaq = (el) => {
+        el.classList.toggle('open');
+      };
+
+      window.toggleRiaChat = () => {
+        const drawer = document.getElementById('riaChatDrawer');
+        drawer.classList.toggle('hidden');
+      };
+
+      function getRiaReply(q) {
+        const s = q.toLowerCase();
+        if (s.includes('research') || s.includes('paper') || s.includes('ai')) {
+          return 'Afia leads 5 selected research works: Leukemia Cell Classification, Pan-Cancer Multimodal Survival Prediction, Carbon-Aware LLM Precision Scheduling, Container Forensic Artifact Survival (Docker/K8s/Lambda), and GDM Biomarkers (NHANES 2007–2018 & LightGBM).';
+        }
+        if (s.includes('cgpa') || s.includes('academic') || s.includes('award') || s.includes('education')) {
+          return 'Afia holds a 3.89 / 4.00 CGPA in BSc CSE at United International University, 5.00 in SSC & HSC, served as an OOP Grader (Fall 2023), and won 6th Runners-up at the UIU CSE Project Show (Spring 2025).';
+        }
+        if (s.includes('stack') || s.includes('skill') || s.includes('project') || s.includes('tech')) {
+          return 'Her stack spans Python, Java/JavaFX, React, PHP, MySQL, Figma UI/UX, Arduino IoT, and Docker/Kubernetes across 8 featured projects and 18+ GitHub repositories.';
+        }
+        if (s.includes('contact') || s.includes('email') || s.includes('hire') || s.includes('role')) {
+          return 'You can reach Afia at afiatasnimria@gmail.com or via the Sealed Delivery form in the Contact section—she is actively open to research and software roles!';
+        }
+        return 'Afia Tasnim Ria is a CSE researcher & builder at UIU (3.89 CGPA) working across Healthcare AI, Green LLM Scheduling, Full-Stack Web, JavaFX, and UI/UX.';
+      }
+
+      window.askRiaPrompt = (question) => {
+        const log = document.getElementById('riaChatLog');
+        log.innerHTML += `<div class="p-2.5 rounded-2xl bg-white/10 text-white ml-6 text-right">${question}</div>`;
+        const reply = getRiaReply(question);
+        setTimeout(() => {
+          log.innerHTML += `<div class="p-3 rounded-2xl glass-subtile text-zinc-200 mr-4">${reply}</div>`;
+          log.scrollTop = log.scrollHeight;
+          playTone(760, 0.08, 'sine', 0.04);
+        }, 220);
+      };
+
+      window.handleRiaChatSubmit = (e) => {
+        e.preventDefault();
+        const input = document.getElementById('riaChatInput');
+        const val = input.value.trim();
+        if (!val) return;
+        input.value = '';
+        window.askRiaPrompt(val);
+      };
+
+      /* =========================================================================
+         10. GLASS SPECULAR SHEEN, 3D PORTRAIT TILT, MODAL & TOAST
+         ========================================================================= */
+      function attachCardSheen() {
+        document.querySelectorAll('.glass-panel').forEach(card => {
+          card.onmousemove = (e) => {
+            const rect = card.getBoundingClientRect();
+            card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+            card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+          };
+        });
+      }
+
+      const portrait = document.getElementById('portraitCard');
+      if (portrait) {
+        portrait.addEventListener('mousemove', (e) => {
+          const rect = portrait.getBoundingClientRect();
+          const ry = ((e.clientX - rect.left) / rect.width - 0.5) * 14;
+          const rx = ((e.clientY - rect.top) / rect.height - 0.5) * -14;
+          portrait.style.transform = `perspective(800px) rotateX(${rx}deg) rotateY(${ry}deg)`;
+        });
+        portrait.addEventListener('mouseleave', () => {
+          portrait.style.transform = 'perspective(800px) rotateX(0deg) rotateY(0deg)';
+        });
+      }
+
+      const roles = [
+        'CSE STUDENT · RESEARCHER · BUILDER · UI/UX',
+        'HEALTHCARE AI & DEEP LEARNING RESEARCHER',
+        'FULL-STACK & JAVA SOFTWARE DEVELOPER',
+        'CARBON-AWARE & SECURITY SYSTEMS RESEARCH'
+      ];
+      let roleIdx = 0;
+      const tickerEl = document.getElementById('roleTicker');
+      tickerEl.style.transition = 'opacity 0.24s ease';
+      setInterval(() => {
+        roleIdx = (roleIdx + 1) % roles.length;
+        tickerEl.style.opacity = 0;
+        setTimeout(() => { tickerEl.textContent = roles[roleIdx]; tickerEl.style.opacity = 1; }, 240);
+      }, 3600);
+
+      window.openModal = (badge, title, desc, highlights, tags) => {
+        document.getElementById('modalBadge').textContent = badge;
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalDesc').textContent = desc;
+        document.getElementById('modalHighlights').innerHTML = highlights.map(h => `
+          <div class="p-3 rounded-xl glass-subtile text-xs text-zinc-200 flex items-start gap-2.5">
+            <span class="accent-text font-bold">✦</span>
+            <span>${h}</span>
+          </div>
+        `).join('');
+        document.getElementById('modalTags').innerHTML = tags.map(t => `
+          <span class="px-3 py-1 rounded-full accent-badge font-mono-code text-[10px]">${t}</span>
+        `).join('');
+        const modal = document.getElementById('detailModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      };
+
+      window.closeDetailModal = () => {
+        const modal = document.getElementById('detailModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      let toastTimer;
+      window.openToast = (msg) => {
+        const toast = document.getElementById('toast');
+        document.getElementById('toastMsg').textContent = msg;
+        toast.classList.remove('translate-y-20', 'opacity-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3200);
+      };
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('visible'); });
+      }, { threshold: 0.1 });
+      document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+      // Initialize All Sections
+      renderResearch('ALL');
+      initProjects();
+      initSkills();
+      initFaq();
+      attachCardSheen();
+      setLitNav(activeNavIdx);
+
+      requestAnimationFrame(() => {
+        aimSpotlightAt(activeNavIdx);
+        navSpring.x = navSpring.targetX;
+        navSpring.w = navSpring.targetW;
+        navSpring.angle = navSpring.targetAngle;
+        requestAnimationFrame(masterLoop);
+      });
+      window.addEventListener('resize', () => aimSpotlightAt(hoveredNavIdx !== null ? hoveredNavIdx : activeNavIdx));
+    })();
+  </script>
+</body>
+</html>
