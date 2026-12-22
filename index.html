@@ -181,8 +181,8 @@
     .nav-search-pill {
       position: relative;
       z-index: 20;
-      width: 34px;
-      height: 34px;
+      width: 38px;
+      height: 38px;
       border-radius: 9999px;
       border: 1px solid rgba(255, 255, 255, 0.2);
       background: rgba(255, 255, 255, 0.08);
@@ -210,8 +210,8 @@
     }
 
     .nav-search-ico {
-      width: 34px;
-      height: 34px;
+      width: 38px;
+      height: 38px;
       flex-shrink: 0;
       display: grid;
       place-items: center;
@@ -649,9 +649,9 @@
       position: relative;
       margin-top: 28px;
       width: 100%;
-      max-width: 900px;
+      max-width: 940px;
       border-radius: 9999px;
-      padding: 6px 8px;
+      padding: 8px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -727,9 +727,9 @@
     .nav-brand {
       position: relative;
       z-index: 15;
-      padding: 7px 12px 7px 15px;
+      padding: 8px 13px 8px 17px;
       font-weight: 800;
-      font-size: 0.95rem;
+      font-size: 1.02rem;
       letter-spacing: -0.03em;
       color: #f4f6fb;
       text-decoration: none;
@@ -770,12 +770,12 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 8px 12px;
+      padding: 9px 13px;
       border-radius: 9999px;
       background: transparent;
       border: none;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.68rem;
+      font-size: 0.72rem;
       font-weight: 600;
       letter-spacing: 0.08em;
       color: #9ba3b8;
@@ -801,12 +801,12 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 8px 16px;
+      padding: 9px 18px;
       border-radius: 9999px;
       background: linear-gradient(135deg, hsla(var(--hue), 85%, 52%, 0.28) 0%, rgba(255, 255, 255, 0.08) 100%);
       border: 1px solid hsla(var(--hue), 85%, 66%, 0.42);
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.68rem;
+      font-size: 0.72rem;
       font-weight: 600;
       letter-spacing: 0.08em;
       color: #ffffff;
@@ -1244,10 +1244,111 @@
       animation: pulseRing 2s infinite;
     }
 
+    /* =========================================================================
+       5B. HERO CTA MOTION LAYER
+       ========================================================================= */
+    .phys-btn {
+      --btn-mx: 50%;
+      --btn-my: 50%;
+    }
+
+    .btn-cursor-glow {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0;
+      background: radial-gradient(130px circle at var(--btn-mx) var(--btn-my), hsla(var(--hue), 100%, 82%, 0.22), transparent 65%);
+      mix-blend-mode: screen;
+      transition: opacity 0.3s ease;
+    }
+
+    .phys-btn:hover .btn-cursor-glow,
+    .phys-btn:focus-visible .btn-cursor-glow { opacity: 1; }
+
+    .btn-ripple {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 2;
+      background: radial-gradient(circle, hsla(var(--hue), 100%, 82%, 0.6), hsla(var(--hue), 95%, 62%, 0.24) 45%, transparent 70%);
+      mix-blend-mode: screen;
+    }
+
+    .phys-btn:focus-visible,
+    .share-opt:focus-visible,
+    .nav-item-btn:focus-visible,
+    .nav-cta-btn:focus-visible,
+    .nav-search-ico:focus-visible {
+      outline: 2px solid hsla(var(--hue), 95%, 74%, 0.9);
+      outline-offset: 3px;
+    }
+
+    #heroActionStage > :not(.stage-layer) {
+      position: relative;
+      z-index: 2;
+    }
+
+    .share-wrap.fan-down .opt-tip { display: none; }
+
+    .share-wrap.fan-right .opt-tip {
+      top: 50%;
+      left: calc(100% + 8px);
+      transform: translateY(-50%);
+    }
+
+    .share-wrap.is-open::after {
+      content: "";
+      position: absolute;
+      inset: -7px;
+      border-radius: 9999px;
+      border: 1px dashed hsla(var(--hue), 95%, 72%, 0.38);
+      pointer-events: none;
+      animation: shareRingPulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes shareRingPulse {
+      0%, 100% { opacity: 0.45; transform: scale(1); }
+      50% { opacity: 0.95; transform: scale(1.035); }
+    }
+
+    .share-wrap.is-open #shareContactBtn {
+      box-shadow:
+        0 0 0 1px hsla(var(--hue), 90%, 72%, 0.3),
+        0 0 34px -6px var(--lamp-glow-strong),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    #shareContactBtn[aria-expanded="true"] .btn-icon {
+      filter: drop-shadow(0 0 8px hsla(var(--hue), 95%, 75%, 0.65));
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .btn-cursor-glow { display: none; }
+    }
+
+    /* Transparent warm-brown WHY HIRE ME panel */
+    .why-hire-brown {
+      background:
+        linear-gradient(145deg, rgba(124, 76, 38, 0.36) 0%, rgba(72, 42, 20, 0.28) 52%, rgba(38, 22, 12, 0.22) 100%);
+      border-color: rgba(214, 160, 104, 0.34);
+      backdrop-filter: blur(14px) saturate(135%);
+      -webkit-backdrop-filter: blur(14px) saturate(135%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 220, 180, 0.12),
+        0 14px 34px -20px rgba(0, 0, 0, 0.85);
+    }
+
+    .why-hire-tile {
+      background: rgba(255, 214, 166, 0.07);
+      border-color: rgba(232, 186, 132, 0.22);
+    }
+
     @media (max-width: 768px) {
-      .nav-item-btn { padding: 7px 9px; font-size: 0.62rem; }
-      .nav-brand { padding: 7px 9px 7px 12px; font-size: 0.86rem; }
-      .nav-cta-btn { padding: 7px 12px; font-size: 0.62rem; }
+      .nav-item-btn { padding: 8px 10px; font-size: 0.66rem; }
+      .nav-brand { padding: 8px 10px 8px 13px; font-size: 0.9rem; }
+      .nav-cta-btn { padding: 8px 13px; font-size: 0.66rem; }
       .deck-container { height: 520px; }
     }
   </style>
@@ -1399,21 +1500,18 @@
 
           <!-- Fan-Out Channel Orbs -->
           <button type="button" class="share-opt" data-action="form" aria-label="Jump to Contact Form">
-            <span class="opt-tip">FORM</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
               <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
             </svg>
           </button>
 
           <button type="button" class="share-opt" data-action="gmail" aria-label="Email via Gmail">
-            <span class="opt-tip">GMAIL</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
               <rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/>
             </svg>
           </button>
 
           <button type="button" class="share-opt" data-action="github" aria-label="Open GitHub Profile">
-            <span class="opt-tip">GITHUB</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
               <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 00-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0020 4.77 5.07 5.07 0 0019.91 1S18.73.65 16 2.48a13.38 13.38 0 00-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 005 4.77a5.44 5.44 0 00-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 009 18.13V22"/>
             </svg>
@@ -1528,24 +1626,14 @@
           </div>
         </div>
 
-        <div class="relative z-10 mt-5 text-center">
-          <p class="font-mono-code text-[10px] tracking-[0.18em] text-zinc-400 uppercase mb-2">CSE · UIU</p>
-          <div class="inline-flex px-3.5 py-1.5 rounded-full glass-subtile items-center gap-2">
-            <span class="relative flex h-2.5 w-2.5 radar-dot">
-              <span class="relative inline-flex rounded-full h-2.5 w-2.5" style="background: var(--lamp-color);"></span>
-            </span>
-            <span class="font-mono-code text-[10px] font-semibold tracking-[0.08em] text-zinc-100">OPEN TO RESEARCH & ROLES</span>
-          </div>
-        </div>
-
-                <div class="relative z-10 mt-6 w-full rounded-2xl border border-white/10 bg-white/[0.035] px-4 py-4 sm:px-5">
+                <div class="why-hire-brown relative z-10 mt-6 w-full rounded-2xl border px-4 py-4 sm:px-5">
           <div class="flex items-center gap-3 mb-3.5">
             <p class="font-mono-code text-[10px] font-bold tracking-[0.18em] accent-text uppercase whitespace-nowrap">Why hire me?</p>
             <span class="h-px flex-1 bg-white/10"></span>
           </div>
           <div class="space-y-3">
             <div class="flex items-start gap-3">
-              <span class="mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white/[0.05] border border-white/10 flex-shrink-0" style="color:var(--lamp-color); box-shadow:0 0 16px -8px var(--lamp-glow-mid);">
+              <span class="why-hire-tile mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-lg border flex-shrink-0" style="color:var(--lamp-color); box-shadow:0 0 16px -8px var(--lamp-glow-mid);">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
               </span>
               <div class="min-w-0">
@@ -1554,7 +1642,7 @@
               </div>
             </div>
             <div class="flex items-start gap-3">
-              <span class="mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white/[0.05] border border-white/10 flex-shrink-0" style="color:var(--lamp-color); box-shadow:0 0 16px -8px var(--lamp-glow-mid);">
+              <span class="why-hire-tile mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-lg border flex-shrink-0" style="color:var(--lamp-color); box-shadow:0 0 16px -8px var(--lamp-glow-mid);">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m16 18 6-6-6-6"/><path d="M8 6 2 12l6 6"/></svg>
               </span>
               <div class="min-w-0">
@@ -1563,7 +1651,7 @@
               </div>
             </div>
             <div class="flex items-start gap-3">
-              <span class="mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white/[0.05] border border-white/10 flex-shrink-0" style="color:var(--lamp-color); box-shadow:0 0 16px -8px var(--lamp-glow-mid);">
+              <span class="why-hire-tile mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-lg border flex-shrink-0" style="color:var(--lamp-color); box-shadow:0 0 16px -8px var(--lamp-glow-mid);">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 22s8-3 8-10V7l-8-4-8 4v5c0 7 8 10 8 10Z"/><path d="m9 12 2 2 4-5"/></svg>
               </span>
               <div class="min-w-0">
@@ -2780,17 +2868,13 @@
         const wrap = document.getElementById('contactShareWrap');
         const btn = document.getElementById('shareContactBtn');
         const stage = document.getElementById('heroActionStage');
-        const back = createStageLayer(stage, 18);
+        const back = createStageLayer(stage, 0);
         const opts = [...wrap.querySelectorAll('.share-opt')];
         const textEl = btn.querySelector('.btn-text');
         const iconEl = btn.querySelector('.btn-icon');
         let open = false, raf = 0;
 
-        const targets = [
-          { x: -64, y: -56 },
-          { x: 0,   y: -70 },
-          { x: 64,  y: -56 }
-        ];
+        let targets = [];
 
         function drawLinks(now) {
           if (!open) { back.clear(); raf = 0; return; }
@@ -2824,11 +2908,18 @@
           if (open === next) return;
           open = next;
           btn.setAttribute('aria-expanded', String(open));
+          wrap.classList.toggle('is-open', open);
           textEl.textContent = open ? 'CHOOSE CHANNEL' : 'GET IN TOUCH';
           gsap.fromTo(btn, { scale: 0.94 }, { scale: 1, duration: 0.45, ease: 'elastic.out(1, 0.45)' });
 
           if (open) {
             playTone(620, 0.14, 'sine', 0.06);
+            const wide = window.innerWidth >= 1024;
+            targets = wide
+              ? [{ x: 132, y: -58 }, { x: 160, y: 0 }, { x: 132, y: 58 }]
+              : [{ x: -58, y: 36 }, { x: 0, y: 48 }, { x: 58, y: 36 }];
+            wrap.classList.toggle('fan-right', wide);
+            wrap.classList.toggle('fan-down', !wide);
             if (!raf) raf = requestAnimationFrame(drawLinks);
             opts.forEach((o, i) => {
               o.style.pointerEvents = 'auto';
@@ -2878,6 +2969,72 @@
 
         document.addEventListener('click', (e) => {
           if (open && !wrap.contains(e.target)) setShareOpen(false);
+        });
+      })();
+
+      // 3C2. HERO CTA MOTION LAYER — MAGNETIC HOVER, CURSOR SHEEN & CLICK RIPPLE
+      (() => {
+        const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const pairs = [
+          { magnet: document.getElementById('downloadCvBtn'), btn: document.getElementById('downloadCvBtn'), lift: -2 },
+          { magnet: document.getElementById('contactShareWrap'), btn: document.getElementById('shareContactBtn'), lift: 0 }
+        ].filter((pair) => pair.magnet && pair.btn);
+
+        pairs.forEach(({ magnet, btn, lift }) => {
+          const glow = document.createElement('span');
+          glow.className = 'btn-cursor-glow';
+          glow.setAttribute('aria-hidden', 'true');
+          btn.appendChild(glow);
+
+          let qx, qy, qr;
+          if (fine && !reduce) {
+            qx = gsap.quickTo(magnet, 'x', { duration: 0.45, ease: 'power3' });
+            qy = gsap.quickTo(magnet, 'y', { duration: 0.45, ease: 'power3' });
+            qr = gsap.quickTo(magnet, 'rotation', { duration: 0.6, ease: 'power3' });
+          }
+
+          magnet.addEventListener('pointermove', (e) => {
+            const r = btn.getBoundingClientRect();
+            const mx = e.clientX - r.left;
+            const my = e.clientY - r.top;
+            btn.style.setProperty('--btn-mx', `${mx}px`);
+            btn.style.setProperty('--btn-my', `${my}px`);
+            if (!qx) return;
+            qx((mx / r.width - 0.5) * 16);
+            qy((my / r.height - 0.5) * 14 + lift);
+            qr((mx / r.width - 0.5) * 2.6);
+          });
+
+          magnet.addEventListener('pointerleave', () => {
+            btn.style.setProperty('--btn-mx', '50%');
+            btn.style.setProperty('--btn-my', '50%');
+            if (!qx) return;
+            gsap.to(magnet, { x: 0, y: 0, rotation: 0, duration: 0.9, ease: 'elastic.out(1, 0.35)' });
+          });
+
+          btn.addEventListener('pointerdown', (e) => {
+            if (e.button !== undefined && e.button !== 0) return;
+            gsap.to(btn, { scale: 0.955, duration: 0.12, ease: 'power2.out' });
+
+            const r = btn.getBoundingClientRect();
+            const size = Math.max(r.width, r.height) * 1.9;
+            const ripple = document.createElement('span');
+            ripple.className = 'btn-ripple';
+            ripple.style.width = ripple.style.height = `${size}px`;
+            ripple.style.left = `${e.clientX - r.left - size / 2}px`;
+            ripple.style.top = `${e.clientY - r.top - size / 2}px`;
+            btn.appendChild(ripple);
+
+            gsap.fromTo(ripple,
+              { scale: 0, opacity: 0.55 },
+              { scale: 1, opacity: 0, duration: 0.75, ease: 'power2.out', onComplete: () => ripple.remove() }
+            );
+          });
+
+          const release = () => gsap.to(btn, { scale: 1, duration: 0.55, ease: 'elastic.out(1, 0.4)' });
+          btn.addEventListener('pointerup', release);
+          btn.addEventListener('pointercancel', release);
         });
       })();
 
